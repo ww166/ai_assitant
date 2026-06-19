@@ -180,3 +180,58 @@ V2_22保留V1_16的核心内容。
 
 > 下一篇：[23_meta_cognition.md](./23_meta_cognition.md) - 元认知
 > 兜底降级：[32_fallback_degradation_engineering.md](./32_fallback_degradation_engineering.md)
+
+---
+
+## 九、FinOps成本工程 ⭐ V2.43新增
+
+V2_22增加**FinOps成本工程**实践：
+
+### 借鉴业界真实方案
+
+| 方案 | 来源 | 核心能力 |
+|------|------|---------|
+| **CloudZero** | cloudzero.com | 云成本智能 |
+| **Vantage** | vantage.sh | FinOps平台 |
+| **AWS Cost Explorer** | aws.amazon.com | 云成本管理 |
+
+```typescript
+interface FinOps {
+  visibility: {
+    byService: '按服务';
+    byTeam: '按团队';
+    byFeature: '按功能';
+    byUser: '按用户';
+  };
+  
+  allocation: {
+    showback: '显示成本归属';
+    chargeback: '内部计费';
+    tags: ('team' | 'feature' | 'environment' | 'project')[];
+  };
+  
+  optimization: {
+    rightsizing: '资源调整';
+    reservedInstances: '预留实例';
+    spotInstances: '现货实例';
+    scheduling: '定时启停';
+  };
+  
+  budgeting: {
+    budgets: Budget[];
+    alerts: Alert[];
+    actions: ('notify' | 'throttle' | 'auto-scale-down')[];
+  };
+  
+  forecasting: {
+    method: 'ml-based' | 'trend-based';
+    horizon: 'monthly' | 'quarterly' | 'yearly';
+  };
+}
+```
+
+详细设计见V2_43补充工程化。
+
+> 下一篇：[23_meta_cognition.md](./23_meta_cognition.md) - 元认知
+> 兜底降级：[32_fallback_degradation_engineering.md](./32_fallback_degradation_engineering.md)
+> 补充工程化：[43_supplementary_engineering.md](./43_supplementary_engineering.md)

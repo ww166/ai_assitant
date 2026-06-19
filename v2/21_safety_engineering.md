@@ -169,3 +169,76 @@ interface SafetyResilience {
 
 > 下一篇：[22_cost_efficiency.md](./22_cost_efficiency.md) - 成本与效率
 > 兜底降级：[32_fallback_degradation_engineering.md](./32_fallback_degradation_engineering.md)
+
+---
+
+## 九、密钥管理与网络安全 ⭐ V2.43新增
+
+V2_21增加**密钥管理**和**网络安全**的工业级实践：
+
+### 9.1 密钥管理（HashiCorp Vault）
+
+```typescript
+interface SecretsManagement {
+  secretEngines: {
+    kv: '键值存储';
+    transit: '加密即服务';
+    pki: '证书管理';
+  };
+  
+  lifecycle: {
+    rotation: '自动轮转';
+    revocation: '即时撤销';
+    audit: '完整审计';
+  };
+  
+  dynamicCredentials: {
+    generation: '运行时生成';
+    ttl: number;
+  };
+}
+```
+
+### 9.2 网络安全（Istio/Linkerd/Cilium）
+
+```typescript
+interface NetworkSecurity {
+  mtls: {
+    enabled: boolean;
+    mode: 'STRICT' | 'PERMISSIVE';
+    certRotation: boolean;
+  };
+  
+  zeroTrust: {
+    verifyExplicitly: boolean;
+    leastPrivilege: boolean;
+    assumeBreach: boolean;
+  };
+}
+```
+
+### 9.3 API网关（Kong/APISIX/Envoy/Traefik）
+
+```typescript
+interface APIGateway {
+  routing: ('path' | 'host' | 'header')[];
+  plugins: ('auth' | 'rateLimit' | 'cors' | 'logging')[];
+  authentication: ('apiKey' | 'oauth2' | 'jwt' | 'mtls')[];
+}
+```
+
+### 9.4 合规审计（Vanta/Drata/EU AI Act）
+
+```typescript
+interface ComplianceAudit {
+  frameworks: ('SOC2' | 'ISO27001' | 'GDPR' | 'EU_AI_ACT')[];
+  dataSubjectRights: ('access' | 'rectification' | 'erasure' | 'portability')[];
+  aiRiskClassification: ('unacceptable' | 'high' | 'limited' | 'minimal')[];
+}
+```
+
+详细设计见V2_43补充工程化。
+
+> 下一篇：[22_cost_efficiency.md](./22_cost_efficiency.md) - 成本与效率
+> 兜底降级：[32_fallback_degradation_engineering.md](./32_fallback_degradation_engineering.md)
+> 补充工程化：[43_supplementary_engineering.md](./43_supplementary_engineering.md)

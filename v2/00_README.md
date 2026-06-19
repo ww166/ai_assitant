@@ -163,11 +163,12 @@ V2.0按**核心能力**组织文档，遵循：
 | 30 | [30_pmp_integration.md](./30_pmp_integration.md) | PMP集成 |
 | 31 | [31_implementation_evaluation.md](./31_implementation_evaluation.md) | 实施与评估 ⭐ 整合V1的20/21 |
 
-### 第九部分：工程化实践（1个文档）⭐ V2.6新增
+### 第九部分：工程化实践（2个文档）⭐ V2.6/V2.7新增
 
 | 编号 | 文档 | 内容概述 |
 |------|------|----------|
-| **42** | **[42_engineering_practices.md](./42_engineering_practices.md)** | **工程化实践** ⭐ V2.6核心 |
+| **42** | **[42_engineering_practices.md](./42_engineering_practices.md)** | **工程化实践**（40+真实项目） ⭐ V2.6核心 |
+| **43** | **[43_supplementary_engineering.md](./43_supplementary_engineering.md)** | **补充工程化**（15+真实项目） ⭐ V2.7核心 |
 
 ---
 

@@ -346,3 +346,60 @@ interface CrossLayerAccess {
 
 > 下一篇：[14_tools_skills.md](./14_tools_skills.md) - 支撑层4：工具与技能
 > 关联：[33_multi_layer_experience_system.md](./33_multi_layer_experience_system.md)（完整的8层经验体系）
+
+---
+
+## 十三、数据治理 ⭐ V2.43新增
+
+V2_13增加**数据治理**实践：
+
+### 借鉴业界成熟方案
+
+| 方案 | 来源 | 核心能力 |
+|------|------|---------|
+| **Apache Atlas** | atlas.apache.org | 数据治理元数据 |
+| **DataHub** (LinkedIn) | github.com/datahub-project/datahub | 元数据平台 |
+| **Amundsen** (Lyft) | github.com/amundsen-io/amundsen | 数据发现 |
+| **Unity Catalog** (Databricks) | unitycatalog.io | 数据目录 |
+
+```typescript
+interface DataGovernance {
+  metadata: {
+    catalog: '数据目录';
+    lineage: '数据血缘';
+    ownership: '数据所有权';
+    classification: '数据分类';
+  };
+  
+  dataClassification: {
+    pii: '个人识别信息';
+    phi: '健康信息';
+    pci: '支付信息';
+    confidential: '机密';
+    public: '公开';
+  };
+  
+  dataQuality: {
+    metrics: ('completeness' | 'accuracy' | 'consistency' | 'timeliness')[];
+    thresholds: Record<string, number>;
+  };
+  
+  accessControl: {
+    policies: 'ABAC/RBAC';
+    masking: '动态脱敏';
+    audit: '访问审计';
+  };
+  
+  lifecycle: {
+    retention: '保留策略';
+    archival: '归档策略';
+    deletion: '删除策略';
+  };
+}
+```
+
+详细设计见V2_43补充工程化。
+
+> 下一篇：[14_tools_skills.md](./14_tools_skills.md) - 支撑层4：工具与技能
+> 关联：[33_multi_layer_experience_system.md](./33_multi_layer_experience_system.md)（完整的8层经验体系）
+> 补充工程化：[43_supplementary_engineering.md](./43_supplementary_engineering.md)

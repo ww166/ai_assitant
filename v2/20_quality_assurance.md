@@ -246,3 +246,104 @@ V2_20 工程化质量 依赖：
 
 > 下一篇：[21_safety_engineering.md](./21_safety_engineering.md) - 安全工程
 > 关联：[28_observability.md](./28_observability.md)（可调试基础）、[27_ops_engineering.md](./27_ops_engineering.md)（混沌工程）
+
+---
+
+## 十、错误追踪与性能分析 ⭐ V2.43新增
+
+V2_20增加**错误追踪**和**APM**能力：
+
+### 借鉴业界成熟方案
+
+| 方案 | 来源 | 核心能力 |
+|------|------|---------|
+| **Sentry** | sentry.io | 错误追踪行业标准 |
+| **Bugsnag** | bugsnag.com | 错误监控 |
+| **Datadog APM** | datadoghq.com | SaaS APM |
+| **New Relic** | newrelic.com | APM |
+| **Dynatrace** | dynatrace.com | AI驱动APM |
+
+```typescript
+interface ErrorTracking {
+  capture: {
+    exceptions: boolean;
+    messages: boolean;
+    breadcrumbs: boolean;         // 事件链
+  };
+  
+  context: {
+    user: '用户上下文';
+    tags: '自定义标签';
+    extra: '额外数据';
+    request: '请求信息';
+  };
+  
+  grouping: {
+    fingerprinting: '基于栈';
+    customRules: '自定义规则';
+  };
+  
+  alerting: {
+    newIssue: '新问题';
+    regression: '回归';
+    thresholdBreach: '阈值突破';
+  };
+  
+  integrations: {
+    slack: boolean;
+    pagerduty: boolean;
+    github: boolean;
+    jira: boolean;
+  };
+}
+
+interface PerformanceAnalysis {
+  apm: {
+    distributedTracing: boolean;   // 分布式追踪
+    serviceMap: 'auto-generated';  // 服务拓扑自动生成
+    flameGraph: 'continuous-profiler';
+  };
+  
+  profiling: {
+    cpu: 'CPU剖析';
+    memory: '内存剖析';
+    continuous: '持续剖析';
+  };
+  
+  bottleneckDetection: {
+    method: 'flame-graph' | 'critical-path' | 'anomaly-detection';
+    automatic: boolean;
+  };
+}
+```
+
+### API版本管理（借鉴Stripe API Design）
+
+```typescript
+interface APIVersioning {
+  strategy: 'url-path' | 'header' | 'query-param';
+  backwardCompat: {
+    addFields: boolean;            // 添加字段（安全）
+    removeFields: boolean;         // 禁止
+    versionBump: 'major';
+  };
+  
+  documentation: {
+    openApi: 'openapi-3.0';
+    examples: '多语言示例';
+    sdks: 'auto-generated';
+  };
+  
+  contractTesting: {
+    provider: 'Pact';
+    consumer: 'Pact';
+    broker: 'PactFlow';
+  };
+}
+```
+
+详细设计见V2_43补充工程化。
+
+> 下一篇：[21_safety_engineering.md](./21_safety_engineering.md) - 安全工程
+> 关联：[28_observability.md](./28_observability.md)（可调试基础）、[27_ops_engineering.md](./27_ops_engineering.md)（混沌工程）
+> 补充工程化：[43_supplementary_engineering.md](./43_supplementary_engineering.md)
