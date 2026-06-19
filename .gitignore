@@ -12,3 +12,7 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.bak
+
+# Tool-specific user config (do not commit)
+.claude/
+.opencode/
