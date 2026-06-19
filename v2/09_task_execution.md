@@ -855,3 +855,93 @@ V2_09任务执行是任务生命周期的**核心交付能力**，让系统能�
 
 > 下一篇：[10_process_governance.md](./10_process_governance.md) - 核心能力6：过程管控
 > 兜底降级：[32_fallback_degradation_engineering.md](./32_fallback_degradation_engineering.md)
+
+---
+
+## 十五、任务内容版本管理 ⭐ V2.42新增
+
+用户明确要求：**任务内容的版本管理**。
+
+借鉴业界成熟方案（**真实可验证**）：
+
+| 方案 | 来源 | 核心能力 |
+|------|------|---------|
+| **DVC** (Data Version Control) | github.com/iterative/dvc | Git-like数据/任务版本控制 |
+| **MLflow Tracking** | github.com/mlflow/mlflow | 实验追踪+制品管理 |
+| **lakeFS** | github.com/treeverse/lakeFS | 对象存储Git操作 |
+
+```typescript
+interface TaskContentVersioning {
+  // 借鉴DVC的Git-like版本控制
+  versionControl: {
+    backend: 'git' | 'dvc' | 'lakefs' | 's3-versions';
+    commitBased: boolean;          // 基于commit
+    branchBased: boolean;         // 基于branch
+    tagBased: boolean;            // 基于tag
+  };
+  
+  // 借鉴MLflow的制品管理
+  artifactManagement: {
+    artifacts: {
+      taskInput: '任务输入快照';
+      taskOutput: '任务输出快照';
+      intermediateResults: '中间结果';
+      prompts: '使用的prompt';
+      modelVersion: '使用的模型版本';
+      toolVersions: '工具版本';
+      configUsed: '使用的配置';
+    };
+    
+    metadata: {
+      runId: string;
+      parentRunId?: string;
+      timestamp: Date;
+      userId: string;
+      tags: string[];
+      metrics: Record<string, number>;
+    };
+  };
+  
+  // 借鉴lakeFS的分支管理
+  branching: {
+    branches: {
+      main: '生产任务';
+      staging: '预发';
+      experimental: '实验';
+      userSpecific: '用户特定';
+    };
+    mergeStrategy: 'auto' | 'manual' | 'review-required';
+  };
+  
+  // 借鉴Git的内容寻址
+  contentAddressing: {
+    hashAlgorithm: 'sha256';
+    deduplication: boolean;
+  };
+  
+  // 追溯性
+  lineage: {
+    trackOrigin: boolean;          // 追踪来源
+    trackDerivatives: boolean;     // 追踪衍生
+    crossTaskLinking: boolean;     // 跨任务链接
+  };
+}
+```
+
+详细设计见V2_42工程化实践。
+
+---
+
+## 十六、与其他V2文档的引用
+
+```
+V2_09 任务执行 集成：
+├─ V2_42.TaskContentVersioning（新增，⭐用户要求）
+├─ V2_14 工具与技能（执行工具）
+├─ V2_15 模型管理（模型版本）
+└─ V2_32 兜底降级（执行兜底）
+```
+
+> 下一篇：[10_process_governance.md](./10_process_governance.md) - 核心能力6：过程管控
+> 兜底降级：[32_fallback_degradation_engineering.md](./32_fallback_degradation_engineering.md)
+> 工程化实践：[42_engineering_practices.md](./42_engineering_practices.md)

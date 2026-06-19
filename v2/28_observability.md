@@ -473,6 +473,147 @@ V2_28 可观测性 + 异常信息可观测：
 
 ---
 
+## 十四、漂移检测 ⭐ V2.42新增
+
+V2_28增加对**数据漂移、模型漂移、性能漂移**的检测能力，借鉴业界真实方案：
+
+### 14.1 数据漂移检测
+
+借鉴业界成熟方案：
+
+| 方案 | 来源 | 核心能力 |
+|------|------|---------|
+| **Evidently AI** | github.com/evidentlyai/evidently | 数据+模型漂移 |
+| **whylogs** | github.com/whylabs/whylogs | 数据profile |
+| **Alibi Detect** | github.com/SeldonIO/alibi-detect | 异常+漂移 |
+| **WhyLabs** | whylabs.ai | SaaS监控 |
+| **Arize AI** | github.com/Arize-ai | ML可观测性 |
+
+```typescript
+interface DataDriftDetection {
+  driftTypes: {
+    distribution: {
+      method: 'KS' | 'PSI' | 'KL' | 'chi-squared' | 'Wasserstein';
+      threshold: number;
+    };
+    quality: {
+      nullRate: number;
+      duplicateRate: number;
+      schemaViolation: boolean;
+    };
+    concept: {
+      labelShift: boolean;
+      predictionShift: boolean;
+    };
+    featureLevel: 'per-feature statistical test';
+  };
+  
+  monitoring: {
+    frequency: 'realtime | hourly | daily';
+    baselineWindow: string;
+    comparisonWindow: string;
+  };
+  
+  alerting: {
+    thresholds: ThresholdConfig[];
+    escalation: EscalationPolicy;
+  };
+}
+```
+
+### 14.2 模型漂移检测
+
+借鉴业界成熟方案：
+
+| 方案 | 来源 | 核心能力 |
+|------|------|---------|
+| **River** | riverml.xyz | 在线ML+概念漂移 |
+| **scikit-multiflow** | scikit-multiflow | 多标签流+概念漂移 |
+| **Evidently AI** | github.com/evidentlyai/evidently | 模型漂移检测 |
+
+```typescript
+interface ModelDriftDetection {
+  onlineLearning: {
+    detectors: ('ADWIN' | 'PageHinkley' | 'DDM' | 'EDDM')[];
+  };
+  
+  modelPerformance: {
+    metrics: ('accuracy' | 'precision' | 'recall' | 'f1' | 'auc')[];
+    baseline: PerformanceBaseline;
+    degradationThreshold: number;
+  };
+  
+  embeddingDrift: {
+    distanceMetric: 'cosine' | 'euclidean' | 'manhattan';
+    driftMethod: 'PSI' | 'classifier-based';
+  };
+  
+  response: {
+    detection: 'real-time';
+    alerting: 'drift alerts';
+    mitigation: 'auto-retrain';
+    rollback: 'previous-version';
+  };
+}
+```
+
+### 14.3 LLM可观测性
+
+借鉴业界成熟方案：
+
+| 方案 | 来源 | 核心能力 |
+|------|------|---------|
+| **Langfuse** | github.com/langfuse/langfuse | 开源LLM工程平台 |
+| **Helicone** | github.com/Helicone/helicone | LLM可观测性代理 |
+| **OpenLLMetry** | github.com/traceloop/openllmetry | OpenTelemetry LLM扩展 |
+
+```typescript
+interface LLMSpecificObservability {
+  llmTracing: {
+    fullTrace: boolean;
+    spanTypes: ('llm_call' | 'tool_call' | 'retrieval' | 'embedding')[];
+    metadata: {
+      promptTemplate: string;
+      modelUsed: string;
+      inputTokens: number;
+      outputTokens: number;
+      cost: number;
+      latencyMs: number;
+    };
+  };
+  
+  otelIntegration: {
+    semanticConventions: 'gen_ai.* attributes';
+    exporters: ('otlp' | 'jaeger' | 'tempo')[];
+  };
+  
+  gateway: {
+    routing: 'request-routing';
+    fallback: 'failover';
+    caching: 'semantic-cache';
+  };
+}
+```
+
+---
+
+## 十五、与其他V2文档的引用
+
+```
+V2_28 可观测性 集成：
+├─ V2_42.DataDriftDetection（新增）
+├─ V2_42.ModelDriftDetection（新增）
+├─ V2_42.LLMSpecificObservability（新增）
+├─ V2_32 兜底降级（已有）
+└─ V2_27 运维工程（已有）
+```
+
+> 下一篇：[29_human_inspired.md](./29_human_inspired.md) - 人类能力借鉴
+> 兜底降级：[32_fallback_degradation_engineering.md](./32_fallback_degradation_engineering.md)
+> 工程化实践：[42_engineering_practices.md](./42_engineering_practices.md)
+
+---
+
 ## 十三、L7系统监测层 ⭐ V2.3新增
 
 V2_28可观测性是V2_33多层经验传播体系中**L7系统监测层**的核心实现：

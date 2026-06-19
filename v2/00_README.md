@@ -163,6 +163,12 @@ V2.0按**核心能力**组织文档，遵循：
 | 30 | [30_pmp_integration.md](./30_pmp_integration.md) | PMP集成 |
 | 31 | [31_implementation_evaluation.md](./31_implementation_evaluation.md) | 实施与评估 ⭐ 整合V1的20/21 |
 
+### 第九部分：工程化实践（1个文档）⭐ V2.6新增
+
+| 编号 | 文档 | 内容概述 |
+|------|------|----------|
+| **42** | **[42_engineering_practices.md](./42_engineering_practices.md)** | **工程化实践** ⭐ V2.6核心 |
+
 ---
 
 ## 🎯 V2的核心优势
@@ -275,6 +281,53 @@ V2_11新增了六大架构特性原则：
 | 运维/可观测/借鉴/实施 | 基础 | - | **深度化** |
 | 基础设计 | 基础 | - | **深度化** |
 | 文档数 | 33 | 34 | **42** ⭐ |
+
+---
+
+## 🎯 V2.6 新增：完整工程化实践
+
+V2.6新增V2_42工程化实践，应对您提出的关键问题：
+
+**问题**：其他的工程化手段（如任务内容版本管理等）如何融入？
+
+**回答**：
+- ✅ V2已有部分工程化能力（V2_27混沌工程、V2_28可观测性等）
+- ❌ 但缺少**任务/Prompt/Model/Embedding版本管理**
+- ❌ 但缺少**数据/模型/性能漂移检测**
+- ❌ 但缺少**特性开关和渐进式交付**
+- ❌ 但缺少**SRE事故响应和事后总结**
+- 🎯 V2_42提供完整的工程化实践
+
+### V2_42包含的工程化能力
+
+| 能力类别 | 真实借鉴方案 |
+|---------|-----------|
+| **任务内容版本管理** | DVC, MLflow, lakeFS |
+| **Prompt版本管理** | Langfuse, PromptLayer, Agenta, Promptfoo, MLflow |
+| **模型版本管理** | MLflow Registry, W&B Artifacts, BentoML |
+| **Embedding版本管理** | LanceDB, Chroma, Milvus+元数据 |
+| **数据漂移检测** | Evidently AI, whylogs, Alibi Detect, WhyLabs, Arize AI |
+| **模型漂移检测** | River, scikit-multiflow, Evidently AI |
+| **LLM可观测性** | Langfuse, Helicone, OpenLLMetry, Portkey |
+| **RAG评估** | RAGAS, TruLens, DeepEval, Phoenix by Arize |
+| **特性开关** | LaunchDarkly, Unleash, Flagsmith, GrowthBook |
+| **渐进式交付** | Argo Rollouts, Flagger, Spinnaker |
+| **混沌工程** | Chaos Monkey, LitmusChaos, Chaos Mesh |
+| **事故响应** | PagerDuty, Opsgenie, incident.io |
+| **SRE实践** | Google SRE Book/Workbook |
+| **性能测试** | k6, JMeter, Gatling, Locust |
+| **渗透测试** | OWASP ZAP, Nuclei |
+
+### V2_42引用了**40+真实可验证的业界项目**，所有项目都有GitHub仓库或官方网站。
+
+### V2.6同时更新了4个核心文档
+
+| 文档 | 更新内容 |
+|------|---------|
+| **V2_09 任务执行** | + 任务内容版本管理（⭐用户明确要求） |
+| **V2_15 模型管理** | + Prompt/Model/Embedding版本管理 |
+| **V2_28 可观测性** | + 数据/模型/性能漂移检测 + LLM可观测性 |
+| **V2_27 运维工程** | + SRE实践（事故响应/事后总结/特性开关/渐进式交付） |
 
 ---
 

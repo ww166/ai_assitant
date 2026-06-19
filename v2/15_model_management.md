@@ -410,5 +410,127 @@ V2_15是V1中整合内容最多的支撑层文档：
 
 ---
 
+## 十二、版本管理 ⭐ V2.42新增
+
+V2_15增加对**Prompt、Model、Embedding**三类版本管理的支持，借鉴业界真实方案：
+
+### 12.1 Prompt版本管理
+
+借鉴业界成熟方案：
+
+| 方案 | 来源 | 核心能力 |
+|------|------|---------|
+| **Langfuse** | github.com/langfuse/langfuse | 开源LLM工程平台 |
+| **PromptLayer** | promptlayer.com | Prompt版本控制 |
+| **Agenta** | github.com/agenta-ai/agenta | 开源prompt管理 |
+| **Promptfoo** | github.com/promptfoo/promptfoo | Prompt评估 |
+| **MLflow Prompt Registry** | mlflow.org | 2024新增 |
+
+```typescript
+interface PromptVersionManagement {
+  versioning: {
+    semanticVersioning: 'major.minor.patch';
+    branching: 'main / develop / experiment';
+    commit: { message: string; metrics: any };
+  };
+  
+  registry: {
+    stage: ('development' | 'staging' | 'production' | 'archived')[];
+    promotion: 'auto / gated';
+  };
+  
+  testing: {
+    yamlTests: boolean;
+    abTesting: boolean;
+    regressionTesting: boolean;
+  };
+}
+```
+
+详细设计见V2_42工程化实践。
+
+### 12.2 Model版本管理
+
+借鉴业界成熟方案：
+
+| 方案 | 来源 | 核心能力 |
+|------|------|---------|
+| **MLflow Model Registry** | github.com/mlflow/mlflow | 模型注册表+阶段转换 |
+| **W&B Artifacts** | wandb.ai | 模型+数据集制品 |
+| **BentoML** | github.com/bento/bentoml | 模型服务+版本化 |
+
+```typescript
+interface ModelVersionManagement {
+  registry: {
+    versions: 'semver / timestamp / git-sha';
+    stages: ('staging' | 'production' | 'archived')[];
+    transition: 'approval-required';
+  };
+  
+  lineage: {
+    inputData: string[];
+    codeVersion: string;
+    hyperparameters: Record<string, any>;
+    outputMetrics: Record<string, number>;
+  };
+  
+  modelStore: {
+    storage: 's3 / gcs / azure-blob';
+    metadata: ModelMetadata;
+  };
+}
+```
+
+### 12.3 Embedding版本管理
+
+借鉴业界实践（**注**：没有专门的embedding版本管理产品，常见做法是组合方案）：
+
+| 方案 | 来源 | 用途 |
+|------|------|------|
+| **LanceDB** | github.com/lancedb/lancedb | 列式存储+版本 |
+| **Chroma** | github.com/chroma-core/chroma | 自动embedding function版本 |
+| **Milvus+元数据** | github.com/milvus-io/milvus | 向量库+模型元数据 |
+
+```typescript
+interface EmbeddingVersionManagement {
+  modelVersion: {
+    modelName: string;             // 'text-embedding-3-small'
+    embeddingHash: string;
+    embeddingDims: number;
+  };
+  
+  indexVersion: {
+    indexName: string;
+    indexType: 'HNSW' | 'IVF' | 'Flat';
+    indexParams: Record<string, any>;
+  };
+  
+  dataVersion: {
+    sourceDatasetHash: string;
+    chunkingStrategy: string;
+  };
+  
+  compositeVersion: {
+    modelVersion: string;
+    indexVersion: string;
+    dataVersion: string;
+    compositeHash: string;
+  };
+}
+```
+
+---
+
+## 十三、与其他V2文档的引用
+
+```
+V2_15 模型管理 集成：
+├─ V2_42.PromptVersionManagement（新增）
+├─ V2_42.ModelVersionManagement（新增）
+├─ V2_42.EmbeddingVersionManagement（新增）
+└─ V2_32 兜底降级（已有）
+```
+
 > 下一篇：[16_context_engineering.md](./16_context_engineering.md) - 支撑层6：上下文工程
 > 兜底降级：[32_fallback_degradation_engineering.md](./32_fallback_degradation_engineering.md)
+> 工程化实践：[42_engineering_practices.md](./42_engineering_practices.md)
