@@ -34,8 +34,15 @@ class RiskEngine:
         return max(0.0, (self._peak_equity - equity) / self._peak_equity)
 
     def check_order(self, order: Order, portfolio: Portfolio,
-                    day_pnl_pct: float = 0.0) -> tuple[bool, list[RiskCheckResult]]:
-        """Run all risk checks. Returns (allowed, list_of_check_results)."""
+                    day_pnl_pct: float = 0.0,
+                    price_hint: float | None = None
+                    ) -> tuple[bool, list[RiskCheckResult]]:
+        """Run all risk checks. Returns (allowed, list_of_check_results).
+
+        price_hint: 预期成交价 (e.g. next_bar.open + 滑点). 由调用方
+        (backtest engine / orchestrator) 传入, 用于准确估算 market
+        order 的 notional, 防止绕过 max_order_value_cny 检查.
+        """
         if self.kill_switch.is_engaged:
             reason = (f"kill switch engaged: "
                       f"{self.kill_switch.reason} - {self.kill_switch.message}")
@@ -46,6 +53,7 @@ class RiskEngine:
         results = self.limits.check_order(
             order, portfolio, peak_equity=self._peak_equity,
             day_pnl_pct=day_pnl_pct,
+            price_hint=price_hint,
         )
         any_reject = any(not r.allowed for r in results)
         if any_reject:

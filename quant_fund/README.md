@@ -1,6 +1,10 @@
 # Quant Fund — A 股量化交易系统
 
-**v0.4** — 工业级 A 股量化交易系统, 通过真实数据验证, 日级别稳定赚钱为目标.
+**v0.5** — 工业级 A 股量化交易系统, 通过真实数据验证, 日级别稳定赚钱为目标.
+
+> 📐 完整架构 / 数据流 / 决策流 / 缺陷清单: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (819 行, 含 11 个已知缺陷)
+> 📋 变更日志: [docs/CHANGELOG.md](docs/CHANGELOG.md)
+> 🪞 反思文档: [reflection_0621/](reflection_0621/) (10 篇, 来源于实操 + 联网调研)
 
 ## 核心特性
 

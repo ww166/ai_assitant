@@ -45,6 +45,9 @@ from .portfolio import (
     OrderTranslator, PortfolioConstructor, TargetPortfolio,
 )
 from .state import OrchestratorState
+from quant_fund.portfolio.portfolio import Portfolio
+from quant_fund.execution.paper_broker import PaperBroker
+from quant_fund.compliance.monitor import ComplianceMonitor
 
 logger = get_logger("orchestrator.daily")
 
@@ -63,6 +66,13 @@ class DailyCycleConfig:
     require_success: bool = False  # True=任何步骤失败都抛
     enable_macro: bool = True
     enable_compliance: bool = True
+    initial_cash: float = 1_000_000.0  # 启动资金 (用于初始 portfolio 构造)
+
+    def __post_init__(self) -> None:
+        if self.initial_cash <= 0:
+            raise ValueError(
+                f"initial_cash must be positive, got {self.initial_cash}"
+            )
 
 
 @dataclass(slots=True)
@@ -75,14 +85,26 @@ class DailyCycleResult:
     n_signals_raw: int
     n_signals_combined: int
     n_orders: int
-    n_fills: int
     regime: str
     macro_regime: str
+    # === 默认字段 (有 default 的都放后面) ===
+    n_fills: int = 0
+    fill_rate: float = 0.0
     skipped: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     target: TargetPortfolio | None = None
     orders: list[dict[str, Any]] = field(default_factory=list)
     notes: str = ""  # 备注 / 描述
+    # 修复 #1 + #4 后, 真实记录 portfolio 状态
+    portfolio_equity: float = 0.0
+    portfolio_cash: float = 0.0
+    portfolio_positions: int = 0
+    # 修复 #10: IPO 提醒
+    ipo_calendar: list = field(default_factory=list)  # 全部 7 天 IPO
+    ipo_upcoming: list = field(default_factory=list)  # 过滤后未来可申购
+    # 修复 #8: 合规告警
+    compliance_alerts: int = 0
+    compliance_alert_msgs: list = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -93,11 +115,18 @@ class DailyCycleResult:
             "n_signals_combined": self.n_signals_combined,
             "n_orders": self.n_orders,
             "n_fills": self.n_fills,
+            "fill_rate": self.fill_rate,
             "regime": self.regime,
             "macro_regime": self.macro_regime,
             "skipped": self.skipped,
             "errors": self.errors,
             "target": self.target.to_dict() if self.target else None,
+            "portfolio_equity": self.portfolio_equity,
+            "portfolio_cash": self.portfolio_cash,
+            "portfolio_positions": self.portfolio_positions,
+            "ipo_upcoming": self.ipo_upcoming,
+            "ipo_calendar_count": len(self.ipo_calendar),
+            "compliance_alerts": self.compliance_alerts,
         }
 
 
@@ -107,11 +136,65 @@ class DailyCycle:
     一次性执行 (不内部循环), 由 scheduler / cron 触发.
     """
 
-    def __init__(self, config: DailyCycleConfig | None = None) -> None:
+    def __init__(self, config: DailyCycleConfig | None = None,
+                 portfolio: Portfolio | None = None,
+                 broker: PaperBroker | None = None,
+                 compliance_monitor: ComplianceMonitor | None = None) -> None:
+        """初始化 DailyCycle.
+
+        portfolio / broker: 注入实际 portfolio 和 broker. 修复 #1 + #4.
+        compliance_monitor: 注入合规监控 (修复 #8: 之前 orchestrator
+            只做 symbol 去重, 没用 ComplianceMonitor). 不传则默认构造.
+        """
         self.config = config or DailyCycleConfig()
         self.state = OrchestratorState.load()
+        # portfolio: 注入 (用于真实 equity 计算和 apply_fill)
+        if portfolio is None:
+            portfolio = Portfolio(initial_cash=self.config.initial_cash)
+        self.portfolio = portfolio
+        # broker: 注入 (用于真实 submit + fill)
+        if broker is None:
+            broker = PaperBroker(portfolio=self.portfolio)
+        self.broker = broker
+        # compliance monitor (修复 #8)
+        self.compliance = compliance_monitor or ComplianceMonitor()
 
     # ---------------- data ----------------
+    @staticmethod
+    def _filter_upcoming_ipo(ipo_calendar: list, asof_date) -> list[dict[str, Any]]:
+        """过滤未来可申购的 IPO.
+
+        独立函数 (修复 #10 后抽出), 便于单测.
+        - 申购日期 >= asof_date
+        - 申购日期类型容错: datetime / date / str (ISO)
+        """
+        from datetime import date as _date, datetime as _dt
+        upcoming: list[dict[str, Any]] = []
+        for item in ipo_calendar:
+            apply_date = item.get("申购日期")
+            if apply_date is None:
+                continue
+            try:
+                if isinstance(apply_date, _dt):
+                    d = apply_date.date()
+                elif isinstance(apply_date, _date):
+                    d = apply_date
+                elif isinstance(apply_date, str):
+                    d = _dt.fromisoformat(apply_date).date()
+                else:
+                    continue
+            except (ValueError, TypeError, AttributeError):
+                continue
+            if d >= asof_date:
+                upcoming.append({
+                    "code": item.get("证劵代码") or item.get("symbol"),
+                    "name": item.get("证券简称") or item.get("name"),
+                    "apply_date": d.isoformat(),
+                    "issue_price": item.get("发行价"),
+                    "申购上限": item.get("网上申购上限"),
+                })
+        return upcoming
+
     def _load_universe(self) -> list[str]:
         """加载股票池 (默认 HS300)."""
         try:
@@ -425,15 +508,22 @@ class DailyCycle:
             min_signal_strength=cfg.min_signal_strength,
             long_only=cfg.long_only,
         )
+        # 修复 #1: 用真实 portfolio.equity() (不再硬编码 1_000_000)
+        total_equity = float(self.portfolio.equity())
         target = constructor.construct(
             signals=combined_signals,
-            total_equity=1_000_000.0,  # placeholder, 实际应传 portfolio.equity
+            total_equity=total_equity,
             blacklist=blacklist,
         )
         result.target = target
 
         # Step 11: orders
-        current_positions: dict[str, float] = {}  # 默认空仓 (paper trade 启动)
+        # 修复 #4: 用真实 portfolio.positions (不再默认空仓)
+        current_positions = {
+            sym: pos.quantity
+            for sym, pos in self.portfolio.positions.items()
+            if pos.quantity != 0
+        }
         current_prices = {sym: float(df["close"].iloc[-1])
                           for sym, df in stock_bars.items()
                           if not df.empty}
@@ -449,18 +539,67 @@ class DailyCycle:
             "type": o.order_type.value, "strategy_id": o.strategy_id,
         } for o in orders]
 
-        # Step 12: submit to paper broker (best-effort)
+        # Step 12: 提交到真实 broker (修复 #4: 不再临时构造)
+        # broker 是注入的, 关联了真实 portfolio. 提交后 fill 会被记录.
+        n_filled = 0
+        result.n_fills = 0
+        result.fill_rate = 0.0
         if orders:
-            try:
-                from quant_fund.execution.paper_broker import PaperBroker
-                broker = PaperBroker()
-                for o in orders:
-                    try:
-                        broker.submit(o)
-                    except Exception as e:
-                        logger.debug(f"submit {o.symbol} failed: {e}")
-            except Exception as e:
-                logger.debug(f"paper broker unavailable: {e}")
+            for o in orders:
+                try:
+                    # 注入当前价格 (用于 fill_price 估算, 修复 #5 顺带)
+                    last_price = current_prices.get(o.symbol)
+                    if last_price is not None and last_price > 0:
+                        # 同步到 portfolio (broker 内部用 last_price 撮合)
+                        self.portfolio.update_market_prices(
+                            {o.symbol: last_price}
+                        )
+                    # 修复 #8: 提交前 record_submit (合规监控)
+                    if cfg.enable_compliance:
+                        try:
+                            self.compliance.record_submit(
+                                timestamp=asof, symbol=o.symbol,
+                                client_order_id=o.client_order_id,
+                                quantity=float(o.quantity),
+                            )
+                        except Exception as ce:
+                            logger.debug(f"compliance record_submit: {ce}")
+                    self.broker.submit_order(o)
+                    # 撮合 (用 last_price 作为市场价)
+                    if last_price is not None and last_price > 0:
+                        from datetime import datetime as _dt
+                        fill = self.broker.fill_order(
+                            o, market_price=last_price,
+                            timestamp=asof, fill_fraction=1.0,
+                        )
+                        if fill is not None:
+                            n_filled += 1
+                            # 修复 #8: 成交后 record_fill_event
+                            if cfg.enable_compliance:
+                                try:
+                                    self.compliance.record_fill_event(
+                                        timestamp=asof, symbol=o.symbol,
+                                        client_order_id=o.client_order_id,
+                                        side=o.side.value,
+                                        quantity=float(fill.quantity),
+                                        price=float(fill.price),
+                                    )
+                                except Exception as ce:
+                                    logger.debug(
+                                        f"compliance record_fill: {ce}"
+                                    )
+                except Exception as e:
+                    logger.warning(
+                        f"broker submit/fill {o.symbol} failed: {e}"
+                    )
+            result.n_fills = n_filled
+            result.fill_rate = (
+                n_filled / len(orders) if orders else 0.0
+            )
+            logger.info(
+                f"broker: {n_filled}/{len(orders)} orders filled "
+                f"({result.fill_rate:.1%})"
+            )
 
         # Step 13: state
         result.ok = True
@@ -468,13 +607,59 @@ class DailyCycle:
             p.symbol: p.weight for p in target.positions
         }
         self.state.last_orders = result.orders
+        # 记录 portfolio 快照 (修复后才有真实数据)
+        result.portfolio_equity = float(self.portfolio.equity())
+        result.portfolio_cash = float(self.portfolio.cash)
+        result.portfolio_positions = sum(
+            1 for p in self.portfolio.positions.values()
+            if p.quantity != 0
+        )
         self.state.record_run(
             asof.date(), len(strategies),
             result.n_signals_raw, len(orders),
             regime_state.regime.value, macro_regime,
-            notes=f"macro_score={macro_score:.0f}",
+            notes=(f"macro_score={macro_score:.0f}, "
+                   f"equity={result.portfolio_equity:.0f}, "
+                   f"fills={n_filled}/{len(orders)}"),
         )
         self.state.save()
+
+        # 修复 #8: 收集 cycle 期间的 compliance alerts
+        if cfg.enable_compliance:
+            try:
+                alerts = self.compliance.alerts(since=asof)
+                result.compliance_alerts = len(alerts)
+                result.compliance_alert_msgs = [
+                    f"[{a.severity.value}] {a.code.value}: {a.message}"
+                    for a in alerts[-10:]  # 最近 10 条
+                ]
+                if alerts:
+                    logger.warning(
+                        f"compliance 触发 {len(alerts)} 个告警: "
+                        + ", ".join(a.code.value for a in alerts[:3])
+                    )
+            except Exception as e:
+                logger.debug(f"compliance alerts 收集失败: {e}")
+
+        # Step 14: IPO 提醒 (修复 #10)
+        # 拉取未来 7 天的 IPO 日历, 写入 result.ipo_calendar
+        # 不自动申购 (需券商 API 真实资金), 只提示
+        # 失败降级: 网络错 / akshare 接口变 -> 不影响 cycle ok 状态
+        try:
+            from quant_fund.execution.twap import fetch_ipo_calendar
+            ipo = fetch_ipo_calendar(days_ahead=7)
+            result.ipo_calendar = ipo
+            result.ipo_upcoming = self._filter_upcoming_ipo(ipo, asof.date())
+            if result.ipo_upcoming:
+                logger.info(
+                    f"IPO 提醒: 未来 7 天有 {len(result.ipo_upcoming)} 只新股可申购: "
+                    + ", ".join(u["name"] for u in result.ipo_upcoming
+                                 if u.get("name"))
+                )
+        except Exception as e:
+            logger.warning(f"IPO 日历拉取失败 (降级): {e}")
+            result.ipo_calendar = []
+            result.ipo_upcoming = []
 
         logger.info(
             f"daily cycle ok: {len(strategies)} strategies, "

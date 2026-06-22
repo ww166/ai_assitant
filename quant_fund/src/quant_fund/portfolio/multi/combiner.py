@@ -133,26 +133,35 @@ class StrategyCombiner:
             return []
         weights = dict(regime_weights)
         # 给未在 regime 权重里的策略补等权 fallback
-        # 已知权重 + 未知等权, 整体归一化到 1.0
+        # 修复 #3: 严格归一化. 任何情况下, 最终 weights 和必须 = 1.0
+        # (之前逻辑: 已知缩放到 50%, 已知和 > 1 时会破坏)
         known = set(weights)
         unknown_strats = [n for n in signals_by_strategy if n not in known]
-        if unknown_strats:
-            # 已知权重总和 (可能 != 1, 比如 0.5)
-            known_total = sum(weights.values())
-            if known_total <= 0:
-                # 已知权重为 0, 全部等权
-                per = 1.0 / (len(weights) + len(unknown_strats))
-                weights = {n: per for n in list(weights) + unknown_strats}
-            else:
-                # 已知缩放到 50%, 未知均分 50%
-                scale = 0.5 / known_total
-                for n in list(weights):
-                    weights[n] *= scale
-                per_unknown = 0.5 / len(unknown_strats)
-                for u in unknown_strats:
-                    weights[u] = per_unknown
-        if not weights:
+        if not weights and not unknown_strats:
             return []
+        # 构造合并的 raw weights
+        merged: dict[str, float] = dict(weights)
+        if unknown_strats:
+            # 未知策略: 已知总和的 50%, 等分
+            known_total = sum(merged.values())
+            unknown_budget = (
+                0.5 * known_total if known_total > 0
+                else 1.0 / max(1, len(unknown_strats))
+            )
+            per_unknown = unknown_budget / len(unknown_strats)
+            for u in unknown_strats:
+                merged[u] = per_unknown
+        # 严格归一化 (兜底, 处理所有边界)
+        total = sum(merged.values())
+        if total > 0:
+            for k in merged:
+                merged[k] = merged[k] / total
+        else:
+            # 极端: 全部为 0 (不应该发生, 但防御)
+            n = max(1, len(merged))
+            for k in merged:
+                merged[k] = 1.0 / n
+        weights = merged
 
         # 按 symbol 汇总
         symbol_signals: dict[str, dict[str, Any]] = {}

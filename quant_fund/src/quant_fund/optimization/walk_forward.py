@@ -94,9 +94,21 @@ class WalkForwardResult:
         }
 
 
-def generate_param_combinations(grid: dict[str, list]) -> list[dict[str, Any]]:
-    """生成参数网格的所有组合."""
+def generate_param_combinations(grid) -> list[dict[str, Any]]:
+    """生成参数网格的所有组合.
+
+    支持两种输入:
+    1. dict[str, list]: e.g. {"fast": [5, 10], "slow": [60, 120]}
+       -> 笛卡尔积所有组合
+    2. list[dict]: 已生成的组合列表, 直接返回 (用于手工指定)
+    3. None/empty: 返回 [{}] (空组合, 用默认参数)
+    """
     if not grid:
+        return [{}]
+    if isinstance(grid, list):
+        # 已生成的 list, 直接返回
+        return list(grid) if grid else [{}]
+    if not isinstance(grid, dict):
         return [{}]
     keys = list(grid.keys())
     values = [grid[k] for k in keys]

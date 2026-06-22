@@ -89,8 +89,6 @@ ignore = [
     "S101",    # assert (allowed in tests)
     "S104",    # hardcoded-bind-all-interfaces
     "S301",    # pickle (used in tests)
-    "ANN101",  # missing-type-self
-    "ANN102",  # missing-type-cls
 ]
 
 [tool.ruff.lint.per-file-ignores]

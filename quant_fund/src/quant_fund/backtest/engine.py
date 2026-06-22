@@ -323,8 +323,11 @@ class BacktestEngine:
             return None
 
         abs_weight = abs(weight)
+        # abs_weight (0-1) 是信号强度, 直接乘以 equity 得到目标金额
+        # 然后 cap 在 max_position_pct * equity
+        # 这才是正确的语义: 信号决定规模, max_position_pct 是上限
         target_notional = min(
-            abs_weight * self.config.max_position_pct * equity,
+            abs_weight * equity,
             self.config.max_position_pct * equity,
         )
         if side == Side.SELL:
@@ -423,9 +426,13 @@ class BacktestEngine:
                 fill_price = limit_rule.lower_limit
 
         # 7. 风控检查
+        # 修复缺陷 #5: 把已计算的 fill_price 作为 price_hint 传入,
+        # 让 RiskLimits 能准确估算 market order 的 notional, 防止
+        # 绕过 max_order_value_cny 检查. fill_price 已含滑点和涨跌停 clamp.
         allowed, _ = self.risk_engine.check_order(
             order, self.portfolio,
             day_pnl_pct=self._daily_pnl_pct(),
+            price_hint=float(fill_price),
         )
         if not allowed:
             self.rejections["risk"] += 1
