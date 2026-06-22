@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from v7_infra.sandbox import (
-    CommandResult,
     LocalSandbox,
     SandboxAdapter,
     SandboxConfig,

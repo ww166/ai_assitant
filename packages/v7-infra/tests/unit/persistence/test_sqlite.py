@@ -87,7 +87,7 @@ async def test_query_select_keys(db: SQLitePersistence) -> None:
 @pytest.mark.asyncio
 async def test_transaction_commit(db: SQLitePersistence) -> None:
     """事务提交。"""
-    async with db.transaction() as tx:
+    async with db.transaction():
         await db.save("tx:1", "committed")
     assert await db.load("tx:1") == "committed"
 

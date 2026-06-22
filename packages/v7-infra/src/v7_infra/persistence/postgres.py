@@ -10,7 +10,7 @@ import json
 from contextlib import asynccontextmanager
 from typing import Any
 
-from v7_infra.persistence.adapter import PersistenceAdapter, Transaction
+from v7_infra.persistence.adapter import PersistenceAdapter
 
 
 class PostgresPersistence(PersistenceAdapter):
