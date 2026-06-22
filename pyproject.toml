@@ -1,0 +1,203 @@
+[project]
+name = "v7"
+version = "7.0.0"
+description = "v7 — Industrial-grade AI Agent system (v7 formalization + PMP + multi-agent protocols)"
+authors = [{ name = "v7 Team", email = "team@v7.example.com" }]
+license = { text = "Apache-2.0" }
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+keywords = ["agent", "ai", "llm", "mcp", "a2a", "multi-agent"]
+
+# 顶层不安装运行时依赖,各 workspace 子包自带依赖。
+# 这样 `uv sync` 不会强制拉取所有子包的全部依赖,仅同步元数据。
+dependencies = []
+
+[project.scripts]
+v7 = "v7_cli.main:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["packages/*/src/v7_*"]
+
+[tool.uv]
+# 单一 lockfile,严格可重现
+managed = true
+# 允许 main 分支预发布版本(可选)
+prerelease = "if-necessary"
+
+[tool.uv.workspace]
+members = [
+    "packages/v7-shared",
+    "packages/v7-core",
+    "packages/v7-agents",
+    "packages/v7-cognition",
+    "packages/v7-services",
+    "packages/v7-infra",
+    "packages/v7-channels",
+    "packages/v7-cli",
+    "packages/v7-testing",
+    "packages/v7-benchmarks",
+]
+
+[tool.uv.sources]
+v7-shared      = { workspace = true }
+v7-core        = { workspace = true }
+v7-agents      = { workspace = true }
+v7-cognition   = { workspace = true }
+v7-services    = { workspace = true }
+v7-infra       = { workspace = true }
+v7-channels    = { workspace = true }
+v7-cli         = { workspace = true }
+v7-testing     = { workspace = true }
+v7-benchmarks  = { workspace = true }
+
+# ---------------------------------------------------------------------------
+# Linting / Formatting / Type-checking
+# ---------------------------------------------------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [
+    "**/migrations",
+    "**/.venv",
+    "**/build",
+    "**/dist",
+    "**/node_modules",
+    "tools",
+]
+
+[tool.ruff.lint]
+# E/W: pycodestyle + pyflakes
+# F: pyflakes
+# I: isort
+# B: bugbear (常见 bug)
+# C4: comprehensions
+# UP: pyupgrade
+# N: pep8-naming
+# SIM: simplify
+# RUF: ruff-specific
+# PT: pytest-style (use @pytest.fixture, etc.)
+select = ["E", "W", "F", "I", "B", "C4", "UP", "N", "SIM", "RUF", "PT", "ANN", "ASYNC", "S", "PL", "PERF"]
+ignore = [
+    "E501",  # line-too-long (ruff format handles it)
+    "PLR0913", # too-many-arguments
+    "PLR2004", # magic-value-comparison
+    "S101",    # assert (allowed in tests)
+    "S104",    # hardcoded-bind-all-interfaces
+    "S301",    # pickle (used in tests)
+    "ANN101",  # missing-type-self
+    "ANN102",  # missing-type-cls
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S", "PLR", "PT011", "ANN", "E402"]
+"**/conftest.py" = ["ANN"]
+"**/__init__.py" = ["F401", "F403"]
+"**/migrations/*.py" = ["E", "F", "UP", "B", "ANN"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["v7_*"]
+combine-as-imports = true
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
+
+# ---------------------------------------------------------------------------
+# Mypy (strict)
+# ---------------------------------------------------------------------------
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "packages/*/src"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = false
+follow_imports = "silent"
+
+[[tool.mypy.overrides]]
+module = ["tests.*", "v7_testing.*", "v7_benchmarks.*"]
+disallow_untyped_decorators = false
+
+# ---------------------------------------------------------------------------
+# Pytest
+# ---------------------------------------------------------------------------
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["packages/*/tests"]
+pythonpath = ["packages/*/src"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+    "--tb=short",
+    "--durations=10",
+    "--asyncio-mode=auto",
+]
+markers = [
+    "unit: Unit tests (fast, no I/O)",
+    "functional: Functional tests (with real DB)",
+    "integration: Cross-package tests",
+    "e2e: End-to-end tests",
+    "slow: Tests that take > 1 second",
+    "property: Property-based tests (hypothesis)",
+    "chaos: Chaos engineering tests",
+    "benchmark: Performance benchmarks",
+]
+
+# ---------------------------------------------------------------------------
+# Coverage
+# ---------------------------------------------------------------------------
+
+[tool.coverage.run]
+source = ["packages"]
+branch = true
+parallel = true
+omit = [
+    "*/tests/*",
+    "*/migrations/*",
+    "*/__main__.py",
+    "*/_version.py",
+    "*/conftest.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "@abstractmethod",
+    "@overload",
+    "pass",
+    "\\.\\.\\.",
+]
+
+[tool.coverage.paths]
+source = ["packages/*/src"]
+
+# ---------------------------------------------------------------------------
+# Pre-commit (mirrored in .pre-commit-config.yaml)
+# ---------------------------------------------------------------------------
+
+[tool.codespell]
+ignore-words-list = ["teh", "nad"]

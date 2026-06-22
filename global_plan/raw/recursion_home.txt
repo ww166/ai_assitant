@@ -1,0 +1,63 @@
+Pioneering AI Drug Discovery | Recursion 
+ 
+ 
+
+- PipelineClinical TrialsPartnersInvestorsAbout UsCareers
+## Pioneering AI-driven solutions in drug discovery
+## The future of TechBio
+## LEARN HOWExplore our approachPositive Phase 1b/2 Results from Ongoing REC-4881 TUPELO TrialRead more
+## Decoding biology to radically improve lives
+
+Recursion was founded more than a decade ago on the idea that we could take images of cells and use these images to train artificial intelligence to understand the vast unknown biological space – the cellular disruptions driving disease – to use AI-drug discovery to reduce the massive 90% failure rate of traditional drug discovery.Our missionTherapeutic AreaDisease IndicationPreclinicalIND-EnablingPhase 1/2Pivotal/Phase 3OncologyAdvanced solid tumors
+
+OncologySolid tumors and lymphoma
+
+OncologyB-cell malignancies
+
+OncologySolid tumors and hematology oncology
+
+OncologySolid tumors
+
+RareFamilial adenomatous polyposis
+
+RareHypophosphatasia
+
+## Better medicines, through novel insights and precision design
+
+We’re using data and AI to bring better medicines to patients, faster.  The Recursion OS drug discovery and development platform has yielded an advanced pipeline of potential first-in-class and best-in-class treatments for conditions with high unmet need including aggressive cancers and rare diseases. Today, we’ve demonstrated significant improvements in speed, efficiency, and reduced costs from hit identification to IND-enabling studies compared to traditional pharmaceutical company averages.Explore our pipelineTherapeutic AreaDisease IndicationPreclinicalIND-EnablingPhase 1/2Pivotal/Phase 3OncologyFamilial adenomatous polyposis
+
+OncologyAdvanced solid tumors
+
+OncologySolid tumors and lymphoma
+
+OncologyB-cell malignancies
+
+OncologySolid tumors and hematology oncology
+
+OncologySolid tumors
+
+OncologyHypophosphatasia
+
+## Delivering for our partners
+
+Our strategic partnerships allow us to accelerate the discovery of new medicines and expand our potential impact on patients via AI-drug discovery.This includes pharmaceutical partnerships with industry leaders, technology partnerships with computational titans, and next-generation data partnerships that enhance our capabilities and generative AI for pharma as one of the top AI drug discovery companies in the industry.Partner with Recursion
+## 3 key ingredients: data, models, and compute
+
+Over the last decade, we have generated and aggregated one of the largest fit-for-purpose proprietary biological and chemical datasets in the world — >50 petabytes spanning phenomics, transcriptomics, proteomics, ADME, and de-identified patient data. Our automated wet lab utilizes robotics and computer vision to capture millions of cell experiments per week — enabling us to quickly make and test novel discoveries. All of our results feed back into our drug discovery and drug development platform – the Recursion Operating System – in a continuously improving feedback loop.Our data and the Recursion OS enable us to train intelligent machine learning models for AI drug discovery and development, which help us rapidly identify new targets and design highly optimized molecules that fuel our pipeline of potential first-in-class and best-in-class medicines.To process all this data, we worked with NVIDIA to build biopharma’s most powerful supercomputer: BioHive-2.Explore our technology
+## The latest from Recursion
+
+Recursion Announces First Patient Dosed in Phase 1 Clinical Study of REC-3565, a Selective MALT1 Inhibitor for Relapsed or Refractory B-cell LymphomasRead more →
+
+Leveraging the Power of Patient Data in AI-Drug DiscoveryRead more →
+
+Will AI ever cure cancer? The multibillion-dollar race to bring the first AI-discovered drug to marketRead more →
+## Decoding biology to radically improve lives.®Proud founding member of BioHive, the fastest growing life sciences community in the nation
+## Get In Touch41 S Rio Grande StreetSalt Lake City, UT 84101phone: (385) 269-0203info@recursion.com
+## Get InvolvedCareersInvestor RelationsMedia Kit
+## PoliciesWebsite Terms of UsePrivacy PolicyVendor Expectations Manual & ResourcesAccessibility
+## Connect LinkedInX InstagramYoutubeFacebookBluesky
+## Decoding biology to radically improve lives.®Proud founding member of BioHive, the fastest growing life sciences community in the nation
+## Get In Touch41 S Rio Grande StreetSalt Lake City, UT 84101phone: (385) 269-0203info@recursion.com
+## Get InvolvedCareersInvestor RelationsMedia KitFAQ
+## PoliciesWebsite Terms of UsePrivacy PolicyVendor Expectations Manual & ResourcesAccessibility
+## Connect LinkedInX InstagramYoutubeFacebookBluesky© 2025 Recursion. All rights reserved.

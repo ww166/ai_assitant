@@ -1,0 +1,76 @@
+CognitionMenuClose
+- 
+- 
+- 
+- 
+- 
+- 
+- Home
+- Careers
+- Research
+- Blog
+- ContactDevin
+
+01
+## Cognition operates Devin, the first autonomous software engineer.
+
+We believe the purpose of technology is to expand human capacity — not by replacing meaningful work but by working alongside people as an exponential collaborator, helping them think deeper and move faster. We build tools for software creation because software shapes nearly every aspect of modern life. Cognition helps engineers operate more like architects: strategizing, designing systems, and focusing on problem solving, while agents handle the repetitive engineering work.
+
+Devin plans, writes, tests, and ships production code on its own, working inside your codebase and the tools your team already uses. Devin is deployed at some of the largest and most complex institutions in the world. 
+
+02
+
+03
+## Join the team
+
+We're defining the biggest shift in computing since the invention of software. Cognition is a team of interdisciplinary makers who love working on the hardest problems in AI. If you're interested in supporting the world's leading enterprises and technology companies, come build with us.Explore roles04. ArticlesArticles
+
+Introducing FrontierCode
+
+06.08.26
+
+Estimating the Productivity of an Autonomous AI Software Engineer
+
+06.04.26
+
+AI should earn its keep: Introducing the AI Productivity Guarantee
+
+06.04.26
+
+Introducing Devin Desktop
+
+06.02.26
+
+More Devins in More Places
+
+05.27.26
+
+Devin in Windsurf
+
+04.15.26
+
+An Early Preview of SWE-1.6 and Research Update
+
+03.01.26
+
+How Cognition Uses Devin to Build Devin
+
+02.27.26
+
+Introducing Cognition for Government
+
+02.25.26
+
+Introducing Devin 2.2
+
+02.24.26
+- Linkedin
+- X [Twitter]
+- Website Terms of Use
+- Enterprise Terms of Service
+- Platform Terms of Service
+- Data Processing Addendum
+- Privacy Policy
+- Acceptable Use Policy
+- Report Vulnerability
+- Security

@@ -1,0 +1,42 @@
+{
+  "name": "quant_fund",
+  "version": "0.1.0",
+  "description": "A-share quantitative trading: backtest, paper trade, data sync, monitoring",
+  "author": "Quant Fund Team",
+  "license": "MIT",
+  "entry_point": "quant_fund_plugin:register",
+  "dependencies": [],
+  "commands": [
+    {
+      "name": "backtest",
+      "description": "Run a backtest for a strategy",
+      "args": [
+        {"name": "--strategy", "required": true},
+        {"name": "--start", "default": "2022-01-01"},
+        {"name": "--end", "default": "2024-12-31"},
+        {"name": "--universe", "default": "hs300"},
+        {"name": "--max-symbols", "type": "int", "default": 30}
+      ]
+    },
+    {
+      "name": "data-sync",
+      "description": "Sync A-share data for a universe",
+      "args": [
+        {"name": "--universe", "default": "hs300"},
+        {"name": "--lookback-days", "type": "int", "default": 30}
+      ]
+    },
+    {
+      "name": "dashboard",
+      "description": "Start the monitoring dashboard",
+      "args": [
+        {"name": "--port", "type": "int", "default": 8765},
+        {"name": "--host", "default": "127.0.0.1"}
+      ]
+    },
+    {
+      "name": "strategies",
+      "description": "List registered strategies"
+    }
+  ]
+}

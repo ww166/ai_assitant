@@ -1,0 +1,58 @@
+env: dev
+debug: false
+
+data:
+  storage_path: data
+  cache_enabled: true
+  calendar: XSHG
+  sources:
+    - name: baostock
+      enabled: true
+      rate_limit_per_second: 5.0
+      max_retries: 3
+      timeout_seconds: 30.0
+    - name: akshare
+      enabled: true
+      rate_limit_per_second: 2.0
+      max_retries: 3
+      timeout_seconds: 30.0
+
+risk:
+  max_position_pct: 0.10
+  max_strategy_pct: 0.30
+  max_total_leverage: 1.0
+  max_drawdown_pct: 0.25
+  max_daily_loss_pct: 0.05
+  max_correlation: 0.70
+  max_orders_per_day: 100
+  max_order_value_cny: 100000
+  enable_kill_switch: true
+  kill_switch_drawdown_pct: 0.20
+
+backtest:
+  initial_capital: 1000000
+  commission_rate: 0.0003
+  commission_min: 5.0
+  stamp_tax_rate: 0.001
+  slippage_bps: 5.0
+  allow_fractional: false
+  benchmark: "000300.SH"
+  start: "2022-01-01"
+  end: "2024-12-31"
+
+execution:
+  paper_mode: true
+  broker: paper
+  default_order_type: MARKET
+  default_time_in_force: DAY
+  max_slippage_bps: 20.0
+
+monitoring:
+  dashboard_enabled: true
+  dashboard_host: "127.0.0.1"
+  dashboard_port: 8765
+  log_level: INFO
+  log_path: logs
+  alert_webhook: ""
+  telegram_bot_token: ""
+  telegram_chat_id: ""

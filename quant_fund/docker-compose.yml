@@ -1,0 +1,22 @@
+version: "3.8"
+
+services:
+  quant-fund:
+    build: .
+    container_name: quant-fund
+    restart: unless-stopped
+    environment:
+      - QNT_ENV=prod
+      - QNT_LOG_LEVEL=INFO
+      - QNT_DATA_STORAGE_PATH=/data
+    volumes:
+      - ./data:/data
+      - ./logs:/app/logs
+      - ./config:/app/config:ro
+    ports:
+      - "8765:8765"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.path.insert(0, '/app/src'); from quant_fund.utils.logging import setup_logging; setup_logging(); print('ok')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

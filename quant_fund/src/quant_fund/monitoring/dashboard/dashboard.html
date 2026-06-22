@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Quant Fund Dashboard</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0d1117; color: #c9d1d9; margin: 0; padding: 20px; }
+        h1, h2, h3 { color: #58a6ff; margin-top: 24px; }
+        h2 { border-bottom: 1px solid #30363d; padding-bottom: 8px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+        .card { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 12px; }
+        .card h3 { margin: 0 0 4px 0; font-size: 12px; color: #8b949e; text-transform: uppercase; }
+        .metric { font-size: 22px; font-weight: 600; }
+        .metric.pos { color: #3fb950; }
+        .metric.neg { color: #f85149; }
+        .metric.neutral { color: #d29922; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid #21262d; }
+        th { color: #8b949e; font-weight: 500; }
+        tr:hover { background: #1c2128; }
+        .status-on { color: #3fb950; }
+        .status-off { color: #f85149; }
+        .status-warn { color: #d29922; }
+        .btn { display: inline-block; padding: 4px 10px; margin: 2px; border: 1px solid #30363d;
+               background: #21262d; color: #c9d1d9; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .btn:hover { background: #30363d; }
+        .btn-danger { border-color: #da3633; color: #f85149; }
+        .btn-warn { border-color: #d29922; color: #d29922; }
+        .btn-success { border-color: #238636; color: #3fb950; }
+        .badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 11px; font-weight: 500; }
+        .badge-bull { background: #033a16; color: #3fb950; }
+        .badge-bear { background: #3d0f0f; color: #f85149; }
+        .badge-sideways { background: #3d2c0a; color: #d29922; }
+        .badge-crash { background: #5a0e02; color: #ff6b6b; }
+        .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+        .small { font-size: 11px; color: #8b949e; }
+        code { background: #161b22; padding: 1px 4px; border-radius: 3px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1>Quant Fund Dashboard</h1>
+    <div class="toolbar">
+        <span class="small">Auto-refresh: 5s</span>
+        <button class="btn btn-warn" onclick="runCycle()">▶ Run Daily Cycle</button>
+        <button class="btn btn-danger" onclick="stopSystem()">⏹ STOP (Kill Switch)</button>
+        <button class="btn btn-success" onclick="disengage()">✓ Disengage Kill Switch</button>
+        <button class="btn" onclick="pauseSystem()">⏸ Pause</button>
+        <button class="btn btn-success" onclick="resumeSystem()">▶ Resume</button>
+    </div>
+
+    <h2>Portfolio</h2>
+    <div class="grid" id="cards-portfolio"></div>
+
+    <h2>Orchestrator</h2>
+    <div class="grid" id="cards-orchestrator"></div>
+    <div class="card">
+        <h3>Strategies (按 Sharpe 排序)</h3>
+        <table id="strategies"><tr><th>Name</th><th>Signals</th><th>Sharpe</th><th>MaxDD</th><th>Last Update</th></tr></table>
+    </div>
+    <div class="card">
+        <h3>Run History (最近 30 次)</h3>
+        <table id="history"><tr><th>Date</th><th>Strategies</th><th>Signals</th><th>Orders</th><th>Regime</th><th>Macro</th></tr></table>
+    </div>
+
+    <h2>Override (人工干预)</h2>
+    <div class="grid" id="cards-override"></div>
+    <div class="card">
+        <h3>Blacklist</h3>
+        <div class="toolbar">
+            <input id="bl-symbol" placeholder="SYMBOL.SH" style="padding:4px;background:#0d1117;border:1px solid #30363d;color:#c9d1d9;border-radius:4px">
+            <input id="bl-reason" placeholder="reason" style="padding:4px;background:#0d1117;border:1px solid #30363d;color:#c9d1d9;border-radius:4px">
+            <input id="bl-days" placeholder="days (0=永久)" type="number" value="30" style="padding:4px;background:#0d1117;border:1px solid #30363d;color:#c9d1d9;border-radius:4px;width:100px">
+            <button class="btn btn-warn" onclick="addBlacklist()">+ Add</button>
+        </div>
+        <table id="blacklist"><tr><th>Symbol</th><th>Reason</th><th>Added By</th><th>Expires</th><th></th></tr></table>
+    </div>
+
+    <h2>Positions & Fills</h2>
+    <div class="card">
+        <h3>Current Positions</h3>
+        <table id="positions"></table>
+    </div>
+    <div class="card">
+        <h3>Recent Fills (20)</h3>
+        <table id="fills"></table>
+    </div>
+    <div class="card">
+        <h3>Alerts (10)</h3>
+        <table id="alerts"></table>
+    </div>
+
+    <script>
+    async function fetchJson(path) {
+        const r = await fetch(path);
+        return await r.json();
+    }
+    async function postJson(path, body) {
+        const r = await fetch(path, {
+            method: 'POST',
+            headers: body ? {'Content-Type': 'application/json'} : {},
+            body: body ? JSON.stringify(body) : undefined,
+        });
+        return await r.json();
+    }
+    async function del(path) {
+        const r = await fetch(path, {method: 'DELETE'});
+        return await r.json();
+    }
+    function badge(regime) {
+        const cls = 'badge-' + (regime || 'sideways').toLowerCase();
+        return `<span class="badge ${cls}">${regime || 'UNKNOWN'}</span>`;
+    }
+    function status(v) {
+        return v ? '<span class="status-off">YES</span>' : '<span class="status-on">NO</span>';
+    }
+
+    async function refresh() {
+        try {
+            const [s, p, f, a, orch, hist, strat, ov, bl] = await Promise.all([
+                fetchJson('/api/summary'),
+                fetchJson('/api/positions'),
+                fetchJson('/api/fills?n=20'),
+                fetchJson('/api/alerts?n=10'),
+                fetchJson('/api/orchestrator/status'),
+                fetchJson('/api/orchestrator/history?n=30'),
+                fetchJson('/api/orchestrator/strategies'),
+                fetchJson('/api/override/status'),
+                fetchJson('/api/override/blacklist'),
+            ]);
+
+            // Portfolio cards
+            document.getElementById('cards-portfolio').innerHTML = `
+                <div class="card"><h3>Equity</h3><div class="metric">¥${(s.equity||0).toFixed(2)}</div></div>
+                <div class="card"><h3>Cash</h3><div class="metric">¥${(s.cash||0).toFixed(2)}</div></div>
+                <div class="card"><h3>Market Value</h3><div class="metric">¥${(s.market_value||0).toFixed(2)}</div></div>
+                <div class="card"><h3>Positions</h3><div class="metric">${s.n_positions||0}</div></div>
+                <div class="card"><h3>Fills</h3><div class="metric">${s.n_fills||0}</div></div>
+            `;
+
+            // Orchestrator cards
+            const lastHist = hist[hist.length-1] || {};
+            document.getElementById('cards-orchestrator').innerHTML = `
+                <div class="card"><h3>Total Runs</h3><div class="metric">${orch.total_runs||0}</div></div>
+                <div class="card"><h3>Last Run</h3><div class="metric">${orch.last_run_date||'never'}</div></div>
+                <div class="card"><h3>Last Regime</h3><div class="metric">${lastHist.regime? badge(lastHist.regime): '<span class="small">N/A</span>'}</div></div>
+                <div class="card"><h3>Last Macro</h3><div class="metric">${lastHist.macro||'N/A'}</div></div>
+                <div class="card"><h3>Last Signals</h3><div class="metric">${lastHist.n_signals||0}</div></div>
+                <div class="card"><h3>Last Orders</h3><div class="metric">${lastHist.n_orders||0}</div></div>
+            `;
+
+            // Strategies (sorted by Sharpe)
+            strat.sort((a, b) => (b.sharpe||0) - (a.sharpe||0));
+            document.getElementById('strategies').innerHTML = '<tr><th>Name</th><th>Last Signals</th><th>Cum</th><th>Sharpe</th><th>MaxDD</th><th>Last Update</th></tr>'
+                + strat.map(x => `<tr>
+                    <td><code>${x.name}</code></td>
+                    <td>${x.last_signal_count||0}</td>
+                    <td>${x.cum_signals||0}</td>
+                    <td>${(x.sharpe||0).toFixed(2)}</td>
+                    <td>${((x.max_drawdown||0)*100).toFixed(1)}%</td>
+                    <td class="small">${(x.last_update||'').split('T')[1]||'-'}</td>
+                </tr>`).join('') || '<tr><td colspan="6" class="small">no strategy runs yet</td></tr>';
+
+            // History
+            document.getElementById('history').innerHTML = '<tr><th>Date</th><th>Strategies</th><th>Signals</th><th>Orders</th><th>Regime</th><th>Macro</th></tr>'
+                + hist.slice().reverse().slice(0, 30).map(x => `<tr>
+                    <td>${x.run_date}</td>
+                    <td>${x.n_strategies}</td>
+                    <td>${x.n_signals}</td>
+                    <td>${x.n_orders}</td>
+                    <td>${badge(x.regime)}</td>
+                    <td>${x.macro_regime}</td>
+                </tr>`).join('') || '<tr><td colspan="6" class="small">no runs yet</td></tr>';
+
+            // Override cards
+            document.getElementById('cards-override').innerHTML = `
+                <div class="card"><h3>Kill Switch</h3><div class="metric ${ov.kill_switch_engaged?'neg':'pos'}">${ov.kill_switch_engaged?'ENGAGED':'OK'}</div>
+                    ${ov.kill_switch_reason? '<div class="small">'+ov.kill_switch_reason+'</div>':''}</div>
+                <div class="card"><h3>Paused</h3><div class="metric ${ov.paused?'neg':'pos'}">${ov.paused?'YES':'NO'}</div></div>
+                <div class="card"><h3>Blacklist</h3><div class="metric">${ov.blacklist_size}</div></div>
+            `;
+
+            // Blacklist
+            const blEntries = Object.entries(bl || {});
+            document.getElementById('blacklist').innerHTML = '<tr><th>Symbol</th><th>Reason</th><th>Added By</th><th>Expires</th><th></th></tr>'
+                + blEntries.map(([sym, info]) => `<tr>
+                    <td><code>${sym}</code></td>
+                    <td>${info.reason||''}</td>
+                    <td>${info.added_by||''}</td>
+                    <td class="small">${info.until||'permanent'}</td>
+                    <td><button class="btn btn-danger" onclick="rmBl('${sym}')">×</button></td>
+                </tr>`).join('') || '<tr><td colspan="5" class="small">blacklist empty</td></tr>';
+
+            // Positions
+            document.getElementById('positions').innerHTML = '<tr><th>Symbol</th><th>Side</th><th>Qty</th><th>Avg</th><th>Last</th><th>uPnL</th><th>rPnL</th></tr>'
+                + p.map(x => `<tr>
+                    <td><code>${x.symbol}</code></td>
+                    <td>${x.side}</td>
+                    <td>${x.quantity}</td>
+                    <td>${(x.avg_cost||0).toFixed(2)}</td>
+                    <td>${(x.last_price||0).toFixed(2)}</td>
+                    <td class="${(x.unrealized_pnl||0)>=0?'pos':'neg'}">${(x.unrealized_pnl||0).toFixed(2)}</td>
+                    <td>${(x.realized_pnl||0).toFixed(2)}</td>
+                </tr>`).join('') || '<tr><td colspan="7" class="small">no positions</td></tr>';
+
+            // Fills
+            document.getElementById('fills').innerHTML = '<tr><th>Time</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Commission</th></tr>'
+                + f.map(x => `<tr>
+                    <td class="small">${(x.timestamp||'').split('T')[1]||x.timestamp}</td>
+                    <td><code>${x.symbol}</code></td>
+                    <td>${x.side}</td>
+                    <td>${x.quantity}</td>
+                    <td>${(x.price||0).toFixed(2)}</td>
+                    <td>${x.commission||0}</td>
+                </tr>`).join('') || '<tr><td colspan="6" class="small">no fills</td></tr>';
+
+            // Alerts
+            document.getElementById('alerts').innerHTML = '<tr><th>Time</th><th>Severity</th><th>Code</th><th>Message</th></tr>'
+                + a.map(x => `<tr>
+                    <td class="small">${(x.timestamp||'').split('T')[1]||x.timestamp}</td>
+                    <td class="${x.severity==='CRITICAL'?'neg':x.severity==='WARNING'?'warn':''}">${x.severity}</td>
+                    <td>${x.code}</td>
+                    <td>${x.message}</td>
+                </tr>`).join('') || '<tr><td colspan="4" class="small">no alerts</td></tr>';
+        } catch (e) {
+            console.error('refresh failed', e);
+        }
+    }
+
+    async function runCycle() {
+        if (!confirm('Run daily cycle now?')) return;
+        const r = await postJson('/api/orchestrator/run', null);
+        alert('Cycle done. ok=' + r.ok + ' orders=' + (r.n_orders||0));
+        refresh();
+    }
+    async function stopSystem() {
+        if (!confirm('ENGAGE KILL SWITCH? This will halt all trading.')) return;
+        await postJson('/api/override/stop?reason=dashboard', null);
+        refresh();
+    }
+    async function disengage() {
+        await postJson('/api/override/kill_switch/disengage', null);
+        refresh();
+    }
+    async function pauseSystem() {
+        await postJson('/api/override/pause?reason=dashboard', null);
+        refresh();
+    }
+    async function resumeSystem() {
+        await postJson('/api/override/resume', null);
+        refresh();
+    }
+    async function addBlacklist() {
+        const sym = document.getElementById('bl-symbol').value.trim();
+        const reason = document.getElementById('bl-reason').value.trim();
+        const days = parseInt(document.getElementById('bl-days').value) || 0;
+        if (!sym) { alert('Symbol required'); return; }
+        await postJson('/api/override/blacklist', {symbol: sym, reason: reason, days: days});
+        refresh();
+    }
+    async function rmBl(sym) {
+        await del('/api/override/blacklist/' + sym);
+        refresh();
+    }
+
+    refresh();
+    setInterval(refresh, 5000);
+    </script>
+</body>
+</html>

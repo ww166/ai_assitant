@@ -1,0 +1,604 @@
+Two Sigma - Wikipedia
+
+Jump to content
+
+	
+		
+			
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+			
+
+	
+	
+		
+		
+	
+
+		
+		
+			
+
+	
+
+Search
+	
+	
+		
+			
+				
+					
+						
+						
+					
+					
+				
+				Search
+			
+		
+	
+
+			
+	
+
+	
+		
+		
+			
+			
+		
+		
+	
+
+	
+
+	
+		
+		
+			
+- Donate
+
+- Create account
+
+- Log in
+
+			
+		
+		
+	
+
+	
+	
+
+	
+	
+
+Personal tools
+	
+	
+
+		
+
+	
+		
+		
+			
+- 
+
+Donate
+
+- 
+
+Create account
+
+- 
+
+Log in
+
+			
+		
+		
+	
+
+	
+	
+
+		
+	
+
+	
+		
+			
+		
+		
+			
+		
+			
+		
+	
+	
+				
+## 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+			
+		
+		
+			
+				
+					
+					
+## Two Sigma
+							
+
+	
+	
+
+5 languages
+	
+	
+
+		
+			
+			
+				
+				
+- فارسی
+- Français
+- Italiano
+- 日本語
+- 中文
+			
+			Edit links
+		
+
+	
+
+				
+					
+						
+							
+- 
+- 
+						
+						
+							
+- 
+- 
+- 
+				
+							
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+						
+					
+				
+				
+					
+						
+						
+						
+					
+				
+				
+					
+							
+		
+
+						From Wikipedia, the free encyclopedia
+					
+					
+					
+					
+					
+American hedge fund management firm
+This article is about Two Sigma Investments LP. For use of the Greek letter sigma (σ) in statistics, see Standard deviation.
+
+Two Sigma Investments, LPHeadquarters at 100 Avenue of the AmericasTypePrivateIndustryHedge fundFounded2001; 25 years ago (2001)Founders
+
+- John Overdeck
+
+- David Siegel
+
+- Mark Pickard
+HeadquartersNew York City, U.S., ProductsHedge fundAUMUS$70 billion (2025)[1]Number of employeesc. 2,000 (2026)[2]Websitetwosigma.com
+
+Two Sigma Investments, LP is an American hedge fund headquartered in New York City. It uses a variety of technological methods, including artificial intelligence, machine learning, and distributed computing, for its trading strategies.[3] The firm was run by John Overdeck and David Siegel until August 2024.[3][4][5] 
+
+Since September 30, 2024, Two Sigma has been led by co-CEOs Carter Lyons and Scott Hoffman, while founders John Overdeck and David Siegel remain co-chairmen.[6][7]
+
+## History[edit]
+
+Two Sigma Investments was founded in 2001 by John Overdeck, David Siegel and Mark Pickard.[3][8] Siegel is a computer science Ph.D. from the Massachusetts Institute of Technology who worked for Tudor Investments, and Overdeck is an International Mathematical Olympiad Silver Medalist who subsequently studied mathematics at Stanford University and worked for Jeff Bezos in Amazon.com's early days.[9] The two met at D. E. Shaw & Co., where Siegel held the position of Chief Information Officer and Overdeck the position of managing director.[10] They left to co-found Two Sigma in 2001 with seed funding from Paul Tudor Jones.[9][11] Pickard served as the President of the firm from its inception until his retirement in 2006.[10][9]
+
+According to Two Sigma, the firm's name was chosen to reflect the duality of the word sigma. A lower case sigma, σ, designates the volatility of an investment's return over a given benchmark, and an upper case sigma, Σ, denotes sum. By adding together the volatilities of individual positions measured against the benchmark, Two Sigma can amplify forecast signals, the company's website says.[10][12]
+
+In October 2013, Two Sigma Private Investments announced that it was joining with Stephen Hannahs to form Wings Capital Partners, a commercial aviation private equity, investment, advisory and financing company.[13] In July 2014, it was announced that Simon Yates, Citigroup's global head of equity derivative sales and trading, left the bank to join Two Sigma.[14][15]
+
+In February 2014, Forbes reported that former Two Sigma employee Kang Gao, aged 29, was prosecuted by the District Attorney of New York County and is accused of using a remote-access device to view Two Sigma's proprietary trading models and emailing this information to his personal email account, lifting quantitative trading strategies, trading models, a marketing presentation, and a scientific white paper.[16] The case, New York. v. Kang Gao, led to Gao receiving 8 months in jail as of October 2014.[16] In February 2015, Gao pleaded guilty to "illegally accessing and duplicating proprietary and confidential information related to the firm's trading methods."[17][18]
+
+In 2016, Two Sigma Investments ranked 11th on Penta's Top 100 Hedge Funds.[19]
+
+As of early 2017, Two Sigma had used crowdsourcing options to find trading signals.[20] By March 2017, the fund was running a competition on Kaggle to code a trading algorithm.[21]
+
+The fund managed around $8 billion in November 2011, $23 billion in October 2014, and $32 billion by the end of 2015.[22][3][23][24] As of October 2017[update], the fund had assets reaching more than $50 billion.[25] In May 2019, the fund had assets reaching $60 billion.[26] This number slightly dropped to $58 billion in October 2020, after Two Sigma saw losses in its risk premia, absolute return, and macro funds.[27]
+
+In January 2026, Two Sigma sold Venn, its quantitative investment analytics tool, to Insight Partners for an undisclosed amount.[28]
+
+In May 2026, Two Sigma’s China macro strategies were affected by increased market volatility, with the firm’s main macro fund posting consecutive monthly losses following a sharp drawdown in March amid global geopolitical and commodity market disruptions.[29] Separately, in May 2026, Two Sigma Ventures was spun out into an independent venture capital firm, Deviation Capital, which assumed management of approximately $2 billion in assets under management previously overseen by the venture arm.[30][31]
+
+In June 2026, Blackstone announced it would provide backing for a new Asia-focused quantitative hedge fund founded by former Two Sigma managing director Jinger Zhao.[32]
+
+## Overdeck and Siegel[edit]
+
+In March 2023, the firm took the rare step of discussing personnel discord in the corporate suite in a filing to investors. It seems that relations between co-founders John Overdeck and David Siegel collapsed over the course of the previous years, and they were no longer on speaking terms; yet both continued to own a large segment of the company with no sign of being willing to sell their stake. The relationship was so contentious that the firm stopped holding all-hands meetings, due to the pair's unwillingness to coordinate and address employees or investors together. Additionally, Overdeck was in the process of a messy and public divorce, with his wife accusing him of hiding the family's assets in a court filing.[33] In August 2024, Overdeck and Siegel stepped down as co-chief executives and were replaced by Carter Lyons and Scott Hoffman.[5]
+
+## SEC investigation[edit]
+
+In October 2023, The Wall Street Journal reported that a senior vice president had made unauthorized changes to Two Sigma's trading models, leading to different-than-expected investment results, prompting the U.S. Securities and Exchange Commission to open an investigation. Two Sigma remediated its clients who were subscribed to specific funds that suffered losses.[34] In September 2025, the Department of Justice indicted a former Two Sigma quantitative researcher, Jian Wu, on fraud charges for allegedly manipulating the firm's algorithmic trading models, resulting in $165 million in damage to clients. Two Sigma terminated Wu in 2024 and repaid the client losses. The SEC also filed a civil suit against Wu for related allegations.[35]
+
+## Technology[edit]
+
+At the end of 2016, Two Sigma Investments introduced an artificial intelligence challenge called Halite. Halite is a programming game inviting coding enthusiasts to build smart bots whose goal is to gain control of a virtual grid.[36][37][38] Due to the success of Halite I, Two Sigma decided to develop a second season of Halite called Halite II. This ran from October 2017 to January 2018, and in this version players competed for control of planets using ships.[39] In October 2022, Two Sigma became a Chainlink node operator to help expand the use cases of blockchain-based hybrid smart contracts.[40]
+
+## Fund information[edit]
+
+Two Sigma has been noted in the business press for its unusually high rate of return, comparable to its older and more mature competitors D. E. Shaw & Co. and Renaissance Technologies.[3][41] In October 2014, Two Sigma had raised $3.3 billion for a macro hedge fund in one of the largest new pools of such capital raised since the 2008 financial crisis.[23]
+
+There are a few specialized divisions which focus on private investments, venture capital investments (with a focus on companies operating in the realm of data science), advising institutional clients, and running a high frequency broker-dealer.[42][43][23]
+
+## References[edit]
+
+- ^ Parmar, Hema; Tetley, Liza; Burton, Katherine (4 December 2025). "Two Sigma Starts New Funds, Raises Cash Despite Internal Turmoil". Bloomberg News.
+
+- ^ Parmar, Hema; Dolmetsch, Chris (5 February 2026). "Divorce, Hedge-Fund Style: Inside the Breakup at Two Sigma". Bloomberg News.
+
+- ^ a b c d e Vardi, Nathan (11 July 2014). "Two Sigma Investments Is Having a Great Year And Becoming A Hedge Fund Powerhouse". Forbes. Retrieved 31 July 2014.
+
+- ^ The World's 100 richest Hedge Funds, Bloomberg Markets
+
+- ^ a b Farrell, Maureen (28 August 2024). "Troubled Hedge Fund Two Sigma Replaces Feuding Founders". The New York Times.
+
+- ^ "Two Sigma's feuding founders step down as Co-CEOs - Hedgeweek". 28 August 2024. Retrieved 14 June 2026.
+
+- ^ "Two Sigma's co-founders to step down as co-CEOs". CNBC. 28 August 2024. Retrieved 14 June 2026.
+
+- ^ "Two Sigma Investments". Bloomberg BusinessWeek. Archived from the original on 9 July 2009. Retrieved 31 July 2014.
+
+- ^ a b c Juliet Chung; Gregory Zuckerman (20 June 2023). "Inside the Escalating Feud at One of Wall Street's Biggest Hedge Funds". The Wall Street Journal WP-WSJ-0000991554. ISSN 0099-9660. Wikidata Q119797854. Retrieved 20 June 2023.
+
+- ^ a b c "About". Two Sigma Investments. Retrieved 31 July 2014.
+
+- ^ Taub, Stephen (28 June 2019). "Inside the Geeky, Quirky, and Wildly Successful World of Quant Shop Two Sigma". Institutional Investor. Retrieved 16 January 2020.
+
+- ^ Nathan Vardi (29 September 2015). "Rich Formula: Math And Computer Wizards Now Billionaires Thanks To Quant Trading Secrets". Forbes. ISSN 0015-6914. Wikidata Q119798833. Retrieved 20 June 2023.
+
+- ^ "Stephen Hannahs, Two Sigma Private Investments Join to Create Wings Capital Partners, a Commercial Aviation Private Equity, Investment, Advisory and Financing Company". Yahoo! Finance. 7 October 2013. Retrieved 31 July 2014.
+
+- ^ Dugan, Kevin (2 July 2014). "Citi loses equity-derivatives chief to Two Sigma Investments". New York Post. Retrieved 31 July 2014.
+
+- ^ Dakin Campbell (2 July 2014). "Citi Equity Derivatives Head Yates Said to Join Two Sigma". Bloomberg News N83N286S972N01. Wikidata Q119798279. Retrieved 20 June 2023.
+
+- ^ a b Bishop, Stewart (14 October 2014). "Ex-Two Sigma Analyst Can't Dodge IP Trial, But Bail Is Cut". law360.
+
+- ^ "DA VANCE: KANG GAO PLEADS GUILTY TO COPYING CONFIDENTIAL TRADING INFORMATION FROM HIS FORMER EMPLOYER" (Press release). The New York County District Attorney's Office. 24 February 2015. Retrieved 16 June 2015.
+
+- ^ Dolmetsch, Chris (24 February 2015). "Former Two Sigma Analyst Gao Pleads Guilty to Software Theft". New York: Bloomberg L.P. Retrieved 16 June 2015.
+
+- ^ "Penta Top 100 Hedge Funds". Barron's. 17 June 2017. Retrieved 5 November 2017.
+
+- ^ Wigglesworth, Robin (17 October 2017). "Cohen-backed Quantopian starts fund for outside investors". The Financial Times. United Kingdom. Retrieved 29 October 2017.
+
+- ^ Wigglesworth, Robin (8 March 2017). "Hedge funds adopt novel methods to hunt down new tech talent". The Financial Times. United Kingdom. Retrieved 29 October 2017.
+
+- ^ Copeland, Rob (1 November 2011). "Two Sigma readies new global equity fund". Retrieved 31 July 2014.
+
+- ^ a b c Simone Foxman (30 October 2014). "Two Sigma Raises $3.3 Billion for New Macro Hedge Fund". Bloomberg News NE8CGU6K50ZU01. Wikidata Q120052780. Retrieved 28 June 2023.
+
+- ^ Vardi, Nathan. "Top Quant Hedge Funds Stand Out With Good 2015". Forbes. Retrieved 25 June 2016.
+
+- ^ Wigglesworth, Robin (23 October 2017). "Two Sigma rapidly rises to top of quant hedge fund world". The Financial Times. United Kingdom. Retrieved 29 October 2017.
+
+- ^ Saacks, Bradley. "'It's a cat-and-mouse game': The head of technology at $60 billion hedge fund Two Sigma explains why cybersecurity is a bigger challenge than AI". Business Insider. Retrieved 18 June 2019.
+
+- ^ Katia Porzecanski; Hema Parmar (17 November 2020). "Renaissance, Two Sigma Drop as Quants Navigate Chaos". Bloomberg News QJL3WLDWX2PX01. Wikidata Q119797909. Retrieved 20 June 2023.
+
+- ^ Pound, Jesse (13 January 2026). "Two Sigma's portfolio analytics tool Venn to be acquired by Insight Partners". Pensions & Investments. Retrieved 12 February 2026.
+
+- ^ "Two Sigma's Main Macro China Fund Extends Tumble Into April". Bloomberg.com. 28 May 2026. Retrieved 14 June 2026.
+
+- ^ Chernova, Yuliya (4 May 2026). "Two Sigma Ventures Team Spins Out as Deviation Capital, Seeks $300 Million Fund". The Wall Street Journal. Retrieved 14 June 2026.
+
+- ^ Harris, William (4 May 2026). "Deviation Capital Launches with $2 Billion AUM After Spinout from Two Sigma Ventures". citybiz. Retrieved 14 June 2026.
+
+- ^ Hu, Bei (11 June 2026). "Blackstone to Back Two Sigma Veteran's Quant Hedge Fund Startup". Bloomberg.com. Retrieved 14 June 2026.
+
+- ^ Farrell, Maureen (6 November 2023). "Warring Billionaires, a Rogue Employee, a Divorce: One Hedge Fund's Tale of Woe". The New York Times. Retrieved 6 November 2023.
+
+- ^ Zuckerman, Gregory; Chung, Juliet (29 October 2023). "Hedge Fund Two Sigma Is Hit by Trading Scandal". The Wall Street Journal. Retrieved 29 October 2023.
+
+- ^ Stempel, Jonathan (11 November 2025). "US charges fired Two Sigma quant researcher with fraud". REuters. Retrieved 19 September 2025.
+
+- ^ "Two Sigma Announces Public Launch of Halite, A.I. Coding Game". Cornell Tech. 2 November 2016. Retrieved 10 September 2017.
+
+- ^ "Halite: An AI Programming Challenge | Hacker News". news.ycombinator.com. Retrieved 10 September 2017.
+
+- ^ "Introducing Halite: Our Limited Release AI Challenge". Two Sigma. Retrieved 10 September 2017.
+
+- ^ "Halite II". Halite. Retrieved 23 January 2018.
+
+- ^ "Hedge Fund Two Sigma to Provide Data to Blockchain Information Network Chainlink". Business Insider. Retrieved 6 October 2022.
+
+- ^ "Two Sigma Investments/Two Sigma Advisers". Retrieved 31 July 2014.
+
+- ^ "Two Sigma Private Investments". Retrieved 31 July 2014.
+
+- ^ "Two Sigma Ventures". Retrieved 31 July 2014.
+
+## External links[edit]
+
+- Official website 
+
+- Two Sigma Ventures
+
+- v
+- t
+- eHedge fundsInvestmentstrategyArbitrage /relative value
+
+- Capital structure arbitrage
+
+- Convertible arbitrage
+
+- Equity market neutral
+
+- Fixed income arbitrage / fixed-income relative-value investing (Treasury basis trade)
+
+- Statistical arbitrage
+
+- Volatility arbitrage
+Event-driven
+
+- Shareholder activism
+
+- Distressed securities
+
+- Risk arbitrage
+
+- Special situation
+Directional
+
+- Convergence trade
+
+- Commodity trading advisors / managed futures account
+
+- Dedicated short
+
+- Global macro
+
+- Long/short equity
+
+- Trend following
+Other
+
+- Fund of hedge funds / Multi-manager
+Trading
+
+- Algorithmic trading
+
+- Day trading
+
+- High-frequency trading (List of electronic trading protocols)
+
+- Prime brokerage
+
+- Program trading
+
+- Proprietary trading
+RelatedtermsMarkets
+
+- Commodities
+
+- Derivatives
+
+- Equity
+
+- Fixed income
+
+- Foreign exchange
+
+- Money markets
+
+- Structured securities
+Misc
+
+- Absolute return
+
+- Arbitrage pricing theory
+
+- Assets under management
+
+- Black–Scholes model (Greeks: delta neutral)
+
+- Capital asset pricing model (alpha / beta / security characteristic line)
+
+- Fundamental analysis
+
+- Hedge
+
+- Securitization
+
+- Short
+
+- Taxation of private equity and hedge funds
+
+- Technical analysis
+Investors
+
+- Vulture funds
+
+- Family offices
+
+- Financial endowments
+
+- Fund of hedge funds
+
+- High-net-worth individual
+
+- Institutional investors
+
+- Insurance companies
+
+- Investment banks
+
+- Merchant banks
+
+- Pension funds
+
+- Sovereign wealth funds
+Governance
+
+- Fund governance
+
+- Standards Board for Alternative Investments
+
+- Managed Funds Association
+
+- Alternative investment management companies
+
+- Hedge funds
+
+- Hedge fund managers
+
+- List of hedge funds
+
+Retrieved from "https://en.wikipedia.org/w/index.php?title=Two_Sigma&oldid=1359596570"
+					Categories: 
+- Hedge fund firms in New York City
+- Financial services companies established in 2001
+- Institutional investors
+- American companies established in 2001
+- Artificial intelligence companies
+- Companies based in New York City
+- Economy of New York City
+- Venture capital firms
+- Multinational companiesHidden categories: 
+- Articles with short description
+- Short description is different from Wikidata
+- Use dmy dates from November 2014
+- Articles containing potentially dated statements from October 2017
+- All articles containing potentially dated statements
+				
+			
+			
+		
+		
+			
+
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+
+		
+	 
+ 
+
+	
+		
+			
+				
+
+Search
+			
+		
+			
+		
+			
+				
+					
+						
+							
+								
+								
+							
+							
+						
+						Search
+					
+				
+			
+		
+		
+				
+				Two Sigma
+			
+		
+		
+			
+				
+
+			
+			
+
+			
+			
+
+			
+			
+
+			
+			
+
+			
+			
+
+			
+			
+
+			
+		
+			
+				
+
+5 languages
+			
+			
+
+Add topic
