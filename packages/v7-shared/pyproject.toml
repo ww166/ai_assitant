@@ -1,0 +1,39 @@
+[project]
+name = "v7-shared"
+version = "7.0.0"
+description = "v7 shared cross-cutting concerns (IDs, Errors, Config, Logging)"
+requires-python = ">=3.11,<3.14"
+license = { text = "Apache-2.0" }
+authors = [{ name = "v7 Team", email = "team@v7.example.com" }]
+readme = "README.md"
+dependencies = [
+    "pydantic>=2.10,<3.0",
+    "pydantic-settings>=2.6",
+    "pydantic-extra-types>=2.10",
+    "ulid-py>=1.1",
+    "structlog>=24.4",
+    "python-dateutil>=2.9",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/v7_shared"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/v7_shared/py.typed" = "v7_shared/py.typed"
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.mypy]
+strict = true
