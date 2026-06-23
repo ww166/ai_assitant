@@ -1,0 +1,161 @@
+# PrometheusRule(告警规则)
+# Alertmanager rules for v7 SLO violations
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: v7-alerts
+  namespace: monitoring
+  labels:
+    app: v7
+    prometheus: kube-prometheus
+    role: alert-rules
+spec:
+  groups:
+    - name: v7.availability
+      interval: 30s
+      rules:
+        # 高错误率(> 5% 5xx 错误)
+        - alert: V7HighErrorRate
+          expr: |
+            (
+              sum(rate(v7_http_requests_total{status=~"5.."}[5m]))
+              /
+              sum(rate(v7_http_requests_total[5m]))
+            ) > 0.05
+          for: 5m
+          labels:
+            severity: critical
+            service: v7
+          annotations:
+            summary: "v7 error rate > 5%"
+            description: "v7 has high error rate ({{ $value | humanizePercentage }})"
+
+        # 服务不可用
+        - alert: V7Down
+          expr: up{job="v7"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            service: v7
+          annotations:
+            summary: "v7 instance down"
+            description: "v7 instance {{ $labels.instance }} has been down for > 1m"
+
+        # 高延迟(P99 > 30s)
+        - alert: V7HighLatency
+          expr: |
+            histogram_quantile(0.99,
+              sum by (le) (rate(v7_http_request_duration_seconds_bucket[5m]))
+            ) > 30
+          for: 10m
+          labels:
+            severity: warning
+            service: v7
+          annotations:
+            summary: "v7 P99 latency > 30s"
+            description: "v7 P99 latency is {{ $value | humanizeDuration }}"
+
+    - name: v7.resources
+      interval: 30s
+      rules:
+        - alert: V7HighCPU
+          expr: |
+            rate(container_cpu_usage_seconds_total{
+              pod=~"v7-.*", container="v7"
+            }[5m]) > 0.8
+          for: 10m
+          labels:
+            severity: warning
+            service: v7
+          annotations:
+            summary: "v7 CPU > 80%"
+            description: "v7 pod {{ $labels.pod }} CPU usage high"
+
+        - alert: V7HighMemory
+          expr: |
+            container_memory_working_set_bytes{
+              pod=~"v7-.*", container="v7"
+            } > 3.2e9
+          for: 5m
+          labels:
+            severity: warning
+            service: v7
+          annotations:
+            summary: "v7 memory > 3.2GB"
+            description: "v7 pod {{ $labels.pod }} memory usage high"
+
+        - alert: V7PodCrashLooping
+          expr: |
+            rate(kube_pod_container_status_restarts_total{
+              pod=~"v7-.*", container="v7"
+            }[10m]) > 0.1
+          for: 10m
+          labels:
+            severity: critical
+            service: v7
+          annotations:
+            summary: "v7 pod crash looping"
+            description: "v7 pod {{ $labels.pod }} restarting > 0.1/sec"
+
+    - name: v7.cost
+      interval: 1m
+      rules:
+        # Cost 接近上限(80%)
+        - alert: V7CostApproachingLimit
+          expr: v7_cost_today_usd > 0.8 * 50
+          for: 5m
+          labels:
+            severity: warning
+            service: v7
+          annotations:
+            summary: "v7 daily cost > $40"
+            description: "v7 daily cost ${{ $value | humanize }} approaching $50 limit"
+
+        # Cost 超上限
+        - alert: V7CostOverLimit
+          expr: v7_cost_today_usd > 50
+          for: 1m
+          labels:
+            severity: critical
+            service: v7
+          annotations:
+            summary: "v7 daily cost > $50"
+            description: "v7 daily cost exceeded $50 limit"
+
+    - name: v7.deadlock
+      interval: 30s
+      rules:
+        # 检测到死锁
+        - alert: V7DeadlockDetected
+          expr: increase(v7_deadlock_detections_total[1m]) > 0
+          labels:
+            severity: critical
+            service: v7
+          annotations:
+            summary: "v7 deadlock detected"
+            description: "v7 detected {{ $value }} deadlocks in last 1m"
+
+        # Supervisor 频繁干预
+        - alert: V7FrequentSupervisorIntervention
+          expr: rate(v7_supervisor_interventions_total[5m]) > 1
+          for: 10m
+          labels:
+            severity: warning
+            service: v7
+          annotations:
+            summary: "v7 supervisor intervening frequently"
+            description: "Supervisor intervening at {{ $value | humanize }}/sec"
+
+    - name: v7.cache
+      interval: 1m
+      rules:
+        # Cache hit rate 低(< 85%)
+        - alert: V7LowCacheHitRate
+          expr: v7_cache_hit_rate < 0.85
+          for: 10m
+          labels:
+            severity: warning
+            service: v7
+          annotations:
+            summary: "v7 cache hit rate < 85%"
+            description: "Cache hit rate {{ $value | humanizePercentage }}"

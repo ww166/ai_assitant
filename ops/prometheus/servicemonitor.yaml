@@ -1,0 +1,26 @@
+# Prometheus Operator ServiceMonitor
+# 由 helm chart 自动生成,这里作为 reference + ops 部署
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: v7
+  namespace: monitoring
+  labels:
+    app: v7
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: v7
+  namespaceSelector:
+    matchNames:
+      - v7
+      - v7-prod-us
+      - v7-prod-eu
+      - v7-prod-ap
+  endpoints:
+    - port: http-metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      honorLabels: true
