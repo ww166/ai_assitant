@@ -1,0 +1,222 @@
+apiVersion: argoproj.io/v1alpha1
+kind: CronWorkflow
+metadata:
+  name: v7-nightly-benchmark
+  namespace: argo
+  labels:
+    app: v7
+spec:
+  schedule: "0 2 * * *"  # 每天凌晨 2:00
+  timezone: "UTC"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  workflowSpec:
+    entrypoint: run-50-task-benchmark
+    arguments:
+      parameters:
+        - name: scenario-file
+          value: "scenarios/50_tasks.json"
+        - name: parallel-shards
+          value: "5"
+    templates:
+      # Main: run benchmark with parallel shards
+      - name: run-50-task-benchmark
+        inputs:
+          parameters:
+            - name: scenario-file
+            - name: parallel-shards
+        steps:
+          # 1. Fetch scenarios from GCS/S3(假设已存在)
+          - - name: fetch-scenarios
+              template: fetch-scenarios
+              arguments:
+                parameters:
+                  - name: file
+                    value: "{{inputs.parameters.scenario-file}}"
+
+          # 2. Split scenarios into shards
+          - - name: split-shards
+              template: split-into-shards
+              arguments:
+                parameters:
+                  - name: scenarios
+                    value: "{{steps.fetch-scenarios.outputs.parameters.json}}"
+                  - name: shard-count
+                    value: "{{inputs.parameters.parallel-shards}}"
+
+          # 3. Run each shard in parallel
+          - - name: run-shard-0
+              template: run-shard
+              arguments:
+                parameters:
+                  - name: shard
+                    value: "{{steps.split-shards.outputs.parameters.shard-0}}"
+                  - name: shard-id
+                    value: "0"
+            - name: run-shard-1
+              template: run-shard
+              arguments:
+                parameters:
+                  - name: shard
+                    value: "{{steps.split-shards.outputs.parameters.shard-1}}"
+                  - name: shard-id
+                    value: "1"
+            - name: run-shard-2
+              template: run-shard
+              arguments:
+                parameters:
+                  - name: shard
+                    value: "{{steps.split-shards.outputs.parameters.shard-2}}"
+                  - name: shard-id
+                    value: "2"
+            - name: run-shard-3
+              template: run-shard
+              arguments:
+                parameters:
+                  - name: shard
+                    value: "{{steps.split-shards.outputs.parameters.shard-3}}"
+                  - name: shard-id
+                    value: "3"
+            - name: run-shard-4
+              template: run-shard
+              arguments:
+                parameters:
+                  - name: shard
+                    value: "{{steps.split-shards.outputs.parameters.shard-4}}"
+                  - name: shard-id
+                    value: "4"
+
+          # 4. Aggregate results
+          - - name: aggregate
+              template: aggregate-results
+              arguments:
+                parameters:
+                  - name: shard-0-result
+                    value: "{{steps.run-shard-0.outputs.parameters.report}}"
+                  - name: shard-1-result
+                    value: "{{steps.run-shard-1.outputs.parameters.report}}"
+                  - name: shard-2-result
+                    value: "{{steps.run-shard-2.outputs.parameters.report}}"
+                  - name: shard-3-result
+                    value: "{{steps.run-shard-3.outputs.parameters.report}}"
+                  - name: shard-4-result
+                    value: "{{steps.run-shard-4.outputs.parameters.report}}"
+
+    - name: fetch-scenarios
+      inputs:
+        parameters:
+          - name: file
+      outputs:
+        parameters:
+          - name: json
+            valueFrom:
+              path: /tmp/scenarios.json
+      container:
+        image: google/cloud-sdk:slim
+        command: [sh, -c]
+        args:
+          - |
+            gsutil cp gs://v7-benchmarks/{{inputs.parameters.file}} /tmp/scenarios.json
+            cat /tmp/scenarios.json | wc -l
+        volumeMounts:
+          - name: gcp-credentials
+            mountPath: /tmp/gcp-credentials
+        env:
+          - name: GOOGLE_APPLICATION_CREDENTIALS
+            value: /tmp/gcp-credentials/key.json
+      volumes:
+        - name: gcp-credentials
+          secret:
+            secretName: v7-gcp-credentials
+
+    - name: split-into-shards
+      inputs:
+        parameters:
+          - name: scenarios
+          - name: shard-count
+      outputs:
+        parameters:
+          - name: shard-0
+            valueFrom:
+              path: /tmp/shard-0.json
+          - name: shard-1
+            valueFrom:
+              path: /tmp/shard-1.json
+          - name: shard-2
+            valueFrom:
+              path: /tmp/shard-2.json
+          - name: shard-3
+            valueFrom:
+              path: /tmp/shard-3.json
+          - name: shard-4
+            valueFrom:
+              path: /tmp/shard-4.json
+      container:
+        image: python:3.11-slim
+        command: [python]
+        source: |
+          import json
+          with open('/tmp/scenarios.json') as f:
+              scenarios = json.load(f)
+          shard_size = len(scenarios) // 5
+          for i in range(5):
+              start = i * shard_size
+              end = (i + 1) * shard_size if i < 4 else len(scenarios)
+              shard = scenarios[start:end]
+              with open(f'/tmp/shard-{i}.json', 'w') as f:
+                  json.dump(shard, f)
+
+    - name: run-shard
+      inputs:
+        parameters:
+          - name: shard
+          - name: shard-id
+      outputs:
+        parameters:
+          - name: report
+            valueFrom:
+              path: /tmp/report.json
+      container:
+        image: ghcr.io/v7-org/v7:7.0.0
+        command: [python, -m, v7_benchmarks.kernel_bench, --shard]
+        env:
+          - name: V7_SHARD_JSON
+            value: "{{inputs.parameters.shard}}"
+          - name: ANTHROPIC_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: anthropic-api-key
+                key: api-key
+        resources:
+          requests:
+            cpu: "2"
+            memory: "4Gi"
+          limits:
+            cpu: "8"
+            memory: "16Gi"
+
+    - name: aggregate-results
+      inputs:
+        parameters:
+          - name: shard-0-result
+          - name: shard-1-result
+          - name: shard-2-result
+          - name: shard-3-result
+          - name: shard-4-result
+      container:
+        image: python:3.11-slim
+        command: [python]
+        source: |
+          import json, sys
+          shards = [
+              json.loads('{{inputs.parameters.shard-0-result}}'),
+              json.loads('{{inputs.parameters.shard-1-result}}'),
+              json.loads('{{inputs.parameters.shard-2-result}}'),
+              json.loads('{{inputs.parameters.shard-3-result}}'),
+              json.loads('{{inputs.parameters.shard-4-result}}'),
+          ]
+          total_completed = sum(s.get('completed', 0) for s in shards)
+          total_cost = sum(s.get('cost_usd', 0) for s in shards)
+          print(f"50-task benchmark: {total_completed}/50 completed, ${total_cost:.2f}")

@@ -1,0 +1,177 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-collector-conf
+  namespace: monitoring
+  labels:
+    app: otel-collector
+    app.kubernetes.io/component: otel-collector
+data:
+  # OpenTelemetry Collector Configuration(完整生产配置)
+  # 参考官方 spec:https://opentelemetry.io/docs/collector/configuration/
+  otel-collector-config.yaml: |
+    # 接收器(Receivers)
+    receivers:
+      # OTLP gRPC(主要入口)
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+            max_recv_msg_size_mib: 16
+            keepalive:
+              server_parameters:
+                time: 30s
+                timeout: 10s
+              enforcement_policy:
+                time: 30s
+          # OTLP HTTP(备用)
+          http:
+            endpoint: 0.0.0.0:4318
+            cors_allowed_origins:
+              - "*"
+
+      # Prometheus(从 Prometheus pull)
+      prometheus:
+        config:
+          scrape_configs:
+            - job_name: otel-collector
+              scrape_interval: 30s
+              static_configs:
+                - targets: [localhost:8888]
+
+      # Zipkin(legacy)
+      zipkin:
+        endpoint: 0.0.0.0:9411
+
+      # Jaeger gRPC(直接接收)
+      jaeger:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:14250
+          thrift_http:
+            endpoint: 0.0.0.0:14268
+
+    # 处理器(Processors)
+    processors:
+      # 批处理(必需)
+      batch:
+        timeout: 5s
+        send_batch_size: 1024
+        send_batch_max_size: 2048
+
+      # 内存限制(防止 OOM)
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 80
+        spike_limit_percentage: 25
+
+      # 资源属性(v7 specific)
+      resource:
+        attributes:
+          - key: deployment.environment
+            value: production
+            action: upsert
+          - key: v7.cluster
+            value: prod-us-east-1
+            action: upsert
+
+      # 添加实例 ID 用于调试
+      transform:
+        traces:
+          traces:
+            - context: span
+              statements:
+                - 'set(attributes["v7.region"], "us-east-1")'
+                - 'set(attributes["v7.service"], "v7")'
+
+      # 尾部采样(降低存储成本)
+      tail_sampling:
+        decision_wait: 10s
+        num_traces: 50000
+        expected_new_traces_per_sec: 100
+        policies:
+          # 错误 trace 100% 保留
+          - name: errors
+            type: status_code
+            status_code:
+              status_codes: [ERROR]
+          # 慢请求 (>5s) 保留
+          - name: slow-requests
+            type: latency
+            latency:
+              threshold_ms: 5000
+          # 5% 普通请求
+          - name: probabilistic-5pct
+            type: probabilistic
+            probabilistic:
+              sampling_percentage: 5
+
+    # 导出器(Exporters)
+    exporters:
+      # 调试日志
+      debug:
+        verbosity: normal
+        sampling_initial: 5
+        sampling_thereafter: 200
+
+      # OTLP → Jaeger
+      otlp/jaeger:
+        endpoint: jaeger-collector.observability.svc.cluster.local:4317
+        tls:
+          insecure: true
+        sending_queue:
+          enabled: true
+          num_consumers: 10
+          queue_size: 5000
+        timeout: 30s
+
+      # Prometheus(指标)
+      prometheus:
+        endpoint: 0.0.0.0:8889
+        resource_to_telemetry_conversion:
+          enabled: true
+
+      # OTLP → 后端 APM(如 Datadog / New Relic / Tempo)
+      otlp/apm-backend:
+        endpoint: "${OTEL_APM_ENDPOINT}"
+        headers:
+          authorization: "Bearer ${OTEL_APM_TOKEN}"
+
+    # 扩展(Extensions)
+    extensions:
+      health_check:
+        endpoint: 0.0.0.0:13133
+        path: /health
+      pprof:
+        endpoint: 0.0.0.0:1777
+      zpages:
+        endpoint: 0.0.0.0:55679
+
+    # 流水线(Pipelines)
+    service:
+      extensions: [health_check, pprof, zpages]
+      pipelines:
+        # Traces
+        traces:
+          receivers: [otlp, jaeger, zipkin]
+          processors: [memory_limiter, resource, transform, tail_sampling, batch]
+          exporters: [otlp/jaeger, otlp/apm-backend, debug]
+
+        # Metrics
+        metrics:
+          receivers: [otlp, prometheus]
+          processors: [memory_limiter, resource, batch]
+          exporters: [prometheus, otlp/apm-backend]
+
+        # Logs(可选)
+        logs:
+          receivers: [otlp]
+          processors: [memory_limiter, resource, batch]
+          exporters: [otlp/apm-backend, debug]
+      telemetry:
+        metrics:
+          level: detailed
+        traces:
+          level: detailed
+        logs:
+          level: info

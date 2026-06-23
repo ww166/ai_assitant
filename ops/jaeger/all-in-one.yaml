@@ -1,0 +1,66 @@
+apiVersion: jaegertracing.io/v1
+kind: Jaeger
+metadata:
+  name: jaeger
+  namespace: observability
+  labels:
+    app: jaeger
+spec:
+  # 生产推荐:distributed storage (ES/Cassandra)
+  # 这里用简化 storage(适合 demo / 小规模生产)
+  strategy: all-in-one
+
+  # 存储:memory(简化;生产用 ES)
+  storage:
+    type: memory
+    options:
+      memory:
+        max-traces: 100000
+
+  # 分配资源
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "1"
+      memory: "1Gi"
+
+  # 启用 ingress(通过 cert-manager + DNS)
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts:
+      - jaeger.v7.example.com
+  # 使用 cert-manager 签发 TLS
+  ingress.annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+
+  # Query UI 配置
+  ui:
+    options:
+      # 启用 v7 service 标记
+      menu:
+        - label: "v7 Agent Operations"
+          items:
+            - label: "Kernel Loop Traces"
+              link: "/search?service=v7"
+            - label: "LLM Calls"
+              link: "/search?operation=anthropic.messages"
+            - label: "Tool Invocations"
+              link: "/search?operation=v7.tool"
+
+  # Sampling:100%(配合 OTel Collector tail sampling)
+  sampling:
+    type: probabilistic
+    options:
+      probabilistic:
+        sampling-server-url: "http://jaeger-agent:5778/sampling"
+
+  # 启用 trace context propagation
+  agent:
+    options:
+      jaeger.tags:
+        v7.cluster: prod-us-east-1
+        v7.region: us-east-1
+        v7.deployment: production

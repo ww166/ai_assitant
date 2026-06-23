@@ -1,0 +1,171 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: v7-run-goal
+  namespace: argo
+  labels:
+    app: v7
+    workflows.argoproj.io/completed: "true"
+spec:
+  workflowMetadata:
+    labels:
+      workflows.argoproj.io/archive-strategy: "true"
+  entrypoint: run-goal
+  arguments:
+    parameters:
+      - name: goal-description
+        value: "write a hello world function"
+      - name: goal-id
+        value: ""
+      - name: model
+        value: "anthropic/claude-sonnet-4-6"
+      - name: budget-usd
+        value: "10.0"
+      - name: max-iterations
+        value: "50"
+
+  templates:
+    # Main entrypoint: orchestrate KernelLoop in a Kubernetes Job
+    - name: run-goal
+      inputs:
+        parameters:
+          - name: goal-description
+          - name: goal-id
+          - name: model
+          - name: budget-usd
+          - name: max-iterations
+      steps:
+        # 1. Validate goal(description non-empty)
+        - - name: validate
+            template: validate-goal
+            arguments:
+              parameters:
+                - name: description
+                  value: "{{inputs.parameters.goal-description}}"
+
+        # 2. Run KernelLoop in a sidecar container(job)
+        - - name: execute
+            template: execute-kernel
+            arguments:
+              parameters:
+                - name: goal-id
+                  value: "{{steps.validate.outputs.parameters.goal-id}}"
+                - name: description
+                  value: "{{inputs.parameters.goal-description}}"
+                - name: model
+                  value: "{{inputs.parameters.model}}"
+                - name: budget-usd
+                  value: "{{inputs.parameters.budget-usd}}"
+                - name: max-iterations
+                  value: "{{inputs.parameters.max-iterations}}"
+
+        # 3. Verify result and emit metric
+        - - name: verify
+            template: verify-result
+            arguments:
+              parameters:
+                - name: goal-id
+                  value: "{{steps.execute.outputs.parameters.goal-id}}"
+                - name: status
+                  value: "{{steps.execute.outputs.parameters.status}}"
+                - name: cost
+                  value: "{{steps.execute.outputs.parameters.cost}}"
+
+    # Step 1: validate goal
+    - name: validate-goal
+      inputs:
+        parameters:
+          - name: description
+      outputs:
+        parameters:
+          - name: goal-id
+            valueFrom:
+              path: /tmp/goal-id
+      container:
+        image: ghcr.io/v7-org/v7:7.0.0
+        command: [python, -m, v7_cli, init, --path, /tmp]
+        env:
+          - name: V7_GOAL_DESCRIPTION
+            value: "{{inputs.parameters.description}}"
+      script:
+        image: ghcr.io/v7-org/v7:7.0.0
+        command: [sh]
+        source: |
+          if [ -z "$V7_GOAL_DESCRIPTION" ]; then
+            echo "Error: goal description is required"
+            exit 1
+          fi
+          GOAL_ID=$(python -c "from v7_shared.ids import generate_id; print(generate_id('goal'))")
+          echo $GOAL_ID > /tmp/goal-id
+
+    # Step 2: execute KernelLoop
+    - name: execute-kernel
+      inputs:
+        parameters:
+          - name: goal-id
+          - name: description
+          - name: model
+          - name: budget-usd
+          - name: max-iterations
+      outputs:
+        parameters:
+          - name: goal-id
+            valueFrom:
+              path: /tmp/exec-goal-id
+          - name: status
+            valueFrom:
+              path: /tmp/exec-status
+          - name: cost
+            valueFrom:
+              path: /tmp/exec-cost
+      container:
+        image: ghcr.io/v7-org/v7:7.0.0
+        command: [python, -m, v7_cli, run]
+        args:
+          - "--goal"
+          - "{{inputs.parameters.description}}"
+          - "--model"
+          - "{{inputs.parameters.model}}"
+          - "--budget"
+          - "{{inputs.parameters.budget-usd}}"
+        env:
+          - name: V7_GOAL_ID
+            value: "{{inputs.parameters.goal-id}}"
+          - name: V7_MAX_ITERATIONS
+            value: "{{inputs.parameters.max-iterations}}"
+          - name: ANTHROPIC_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: anthropic-api-key
+                key: api-key
+        resources:
+          requests:
+            cpu: "1"
+            memory: "2Gi"
+          limits:
+            cpu: "4"
+            memory: "8Gi"
+
+    # Step 3: verify result
+    - name: verify-result
+      inputs:
+        parameters:
+          - name: goal-id
+          - name: status
+          - name: cost
+      container:
+        image: curlimages/curl:8.7.1
+        command: [sh, -c]
+        args:
+          - |
+            echo "Goal: {{inputs.parameters.goal-id}}"
+            echo "Status: {{inputs.parameters.status}}"
+            echo "Cost: {{inputs.parameters.cost}}"
+            # Emit to Prometheus Pushgateway
+            if [ -n "$PUSHGATEWAY_URL" ]; then
+              curl -s -X POST "$PUSHGATEWAY_URL/metrics/job/v7_workflow" \
+                --data-binary "v7_workflow_goal_cost{goal_id=\"{{inputs.parameters.goal-id}}\",status=\"{{inputs.parameters.status}}\"} {{inputs.parameters.cost}}"
+            fi
+        env:
+          - name: PUSHGATEWAY_URL
+            value: "http://prometheus-pushgateway.monitoring.svc.cluster.local:9091"

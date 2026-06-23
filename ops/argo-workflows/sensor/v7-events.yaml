@@ -1,0 +1,68 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata:
+  name: v7-events
+  namespace: argo-events
+  labels:
+    app: v7
+spec:
+  # 订阅 K8s EventBus(由 Argo Events 提供)
+  template:
+    serviceAccountName: operate-workflow-sa
+  dependencies:
+    - name: dep-v7-events
+      eventSourceName: v7-events
+      eventName: goal-failed
+      filters:
+        data:
+          - path: body.severity
+            type: string
+            comparator: "="
+            value:
+              - "critical"
+
+  triggers:
+    # Trigger 1: Goal 失败时自动重试(最多 3 次)
+    - template:
+        name: retry-goal-workflow
+        k8s:
+          operation: create
+          source:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Workflow
+              metadata:
+                generateName: v7-retry-
+                namespace: argo
+              spec:
+                workflowTemplateRef:
+                  name: v7-run-goal
+                arguments:
+                  parameters:
+                    - name: goal-description
+                      value: "{{fromJSON(trigger.payload).body.goal_description}}"
+                    - name: goal-id
+                      value: "{{fromJSON(trigger.payload).body.goal_id}}"
+          parameters:
+            - src:
+                dependencyName: dep-v7-events
+              dest: metadata.labels.v7-retry-from
+              value: "{{fromJSON(trigger.payload).body.goal_id}}"
+          operation: create
+---
+# EventSource:K8s Event 桥接(可选)
+apiVersion: argoproj.io/v1alpha1
+kind: EventSource
+metadata:
+  name: v7-events
+  namespace: argo-events
+spec:
+  service:
+    ports:
+      - port: 8080
+      - port: 8081
+  webhook:
+    goal-failed:
+      port: "8080"
+      endpoint: /v7/goal-failed
+      method: POST
