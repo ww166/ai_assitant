@@ -54,8 +54,12 @@ class TestGenerateId:
         assert len(ids) == 100, "duplicate IDs generated"
 
     def test_ulids_are_monotonically_increasing(self) -> None:
-        """ULID 时间戳部分保证单调递增。"""
-        ids = [generate_id() for _ in range(50)]
+        """ULID 时间戳部分保证单调递增(跨毫秒)。"""
+        import time as _time
+        ids: list[str] = []
+        for _ in range(50):
+            ids.append(generate_id())
+            _time.sleep(0.001)  # 1ms 间隔保证不同 millisecond
         assert ids == sorted(ids), "ULIDs should be sortable in time order"
 
     def test_invalid_prefix_raises_value_error(self) -> None:
