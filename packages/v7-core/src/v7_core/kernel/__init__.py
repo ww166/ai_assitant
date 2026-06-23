@@ -16,12 +16,14 @@ from v7_core.kernel.invariants import (
     assert_i11_race_safe,
     assert_i12_propagation_triggered,
 )
+from v7_core.kernel.llm_planner import LLMPlanner
 from v7_core.kernel.state import KernelState
 
 __all__ = [
     "KernelState",
     "CheckpointStore",
     "InMemoryCheckpointStore",
+    "LLMPlanner",
     # Invariants
     "assert_i1_text_only",
     "assert_i2_observation_exists",
