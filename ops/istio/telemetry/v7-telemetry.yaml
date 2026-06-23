@@ -1,0 +1,45 @@
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: v7-tracing
+  namespace: v7
+  labels:
+    app: v7
+spec:
+  tracing:
+    - randomSamplingPercentage: 100.0  # 100% sampling for production debugging
+      defaultProviders:
+        - name: jaeger
+    # Custom tags for v7 operations
+    customTags:
+      v7.goal_id:
+        header:
+          name: x-v7-goal-id
+          defaultValue: unknown
+      v7.session_id:
+        header:
+          name: x-v7-session-id
+          defaultValue: unknown
+      v7.region:
+        literal:
+          value: us-east-1  # overridden by pod env in multi-region
+---
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: v7-metrics
+  namespace: v7
+spec:
+  metrics:
+    - providers:
+        - name: prometheus
+      overrides:
+        - match:
+            metric: v7_http_requests_total
+          tagOverrides:
+            request_host:
+              value: request.host
+            response_code:
+              value: response.code
+    - providers:
+        - name: prometheus

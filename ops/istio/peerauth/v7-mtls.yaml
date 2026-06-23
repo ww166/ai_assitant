@@ -1,0 +1,32 @@
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: v7
+  namespace: v7
+  labels:
+    app: v7
+spec:
+  # v7 命名空间内:strict mTLS(拒绝明文)
+  mtls:
+    mode: STRICT
+  # Selector 限定到 v7 deployment
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: v7
+  # 允许 prometheus 抓取 metrics(plaintext)
+  portLevelMtls:
+    9090:
+      mode: PERMISSIVE  # metrics 可 plaintext
+    8080:
+      mode: STRICT
+    8081:
+      mode: STRICT
+---
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: v7-global
+  namespace: istio-system
+spec:
+  mtls:
+    mode: STRICT

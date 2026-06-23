@@ -1,0 +1,50 @@
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: v7
+  namespace: v7
+  labels:
+    app: v7
+spec:
+  host: v7.v7.svc.cluster.local
+  trafficPolicy:
+    # Connection pool(对 LLM 调用友好:长 keepalive)
+    connectionPool:
+      tcp:
+        keepAlive:
+          time: 7200s
+          interval: 75s
+      http:
+        h2UpgradePolicy: DEFAULT
+        maxRequestsPerConnection: 1000
+
+    # Load balancer:LEAST_REQUEST(LLM 调用时长差异大,least-request 优于 round-robin)
+    loadBalancer:
+      policy: LEAST_REQUEST
+      localityLbSetting:
+        enabled: true
+        priority:
+          - "us-east-1"
+          - "eu-west-1"
+          - "ap-southeast-1"
+
+    # Outlier detection(自动剔除不健康 pod)
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 30s
+      baseEjectionTime: 60s
+      maxEjectionPercent: 50
+
+    # TLS:strict mTLS
+    tls:
+      mode: ISTIO_MUTUAL
+      minProtocolVersion: TLSV1_3
+
+  # Subsets for canary deployments
+  subsets:
+    - name: stable
+      labels:
+        version: stable
+    - name: canary
+      labels:
+        version: canary

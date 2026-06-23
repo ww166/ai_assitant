@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: v7
+
+resources:
+  - gateways/v7-gateway.yaml
+  - virtualservices/v7-vs.yaml
+  - destinationrules/v7-dr.yaml
+  - peerauth/v7-mtls.yaml
+  - telemetry/v7-telemetry.yaml
+
+commonLabels:
+  app.kubernetes.io/name: v7
+  app.kubernetes.io/component: istio-mesh

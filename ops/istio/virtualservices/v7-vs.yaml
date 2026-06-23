@@ -1,0 +1,81 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: v7
+  namespace: v7
+  labels:
+    app: v7
+spec:
+  hosts:
+    - v7.example.com
+    - v7-api.example.com
+  gateways:
+    - v7-gateway
+  http:
+    # Main API routes
+    - match:
+        - uri:
+            prefix: /v1/
+      route:
+        - destination:
+            host: v7.v7.svc.cluster.local
+            port:
+              number: 8080
+      timeout: 30s
+      retries:
+        attempts: 3
+        perTryTimeout: 10s
+        retryOn: 5xx,reset,connect-failure
+      fault:
+        delay:
+          percentage:
+            value: 0.1  # 0.1% requests delayed (test chaos)
+          fixedDelay: 2s
+
+    - match:
+        - uri:
+            exact: /health/live
+        - uri:
+            exact: /health/ready
+      route:
+        - destination:
+            host: v7.v7.svc.cluster.local
+            port:
+              number: 8080
+      timeout: 5s
+      retries:
+        attempts: 2
+        perTryTimeout: 2s
+
+    # Metrics endpoint for Prometheus
+    - match:
+        - uri:
+            exact: /metrics
+      route:
+        - destination:
+            host: v7.v7.svc.cluster.local
+            port:
+              number: 9090
+      timeout: 10s
+
+    # WebSocket for real-time channels
+    - match:
+        - uri:
+            prefix: /ws/
+      route:
+        - destination:
+            host: v7.v7.svc.cluster.local
+            port:
+              number: 8080
+      timeout: 3600s  # long-lived WS connection
+
+    # Default catch-all
+    - match:
+        - uri:
+            prefix: /
+      route:
+        - destination:
+            host: v7.v7.svc.cluster.local
+            port:
+              number: 8080
+      timeout: 60s

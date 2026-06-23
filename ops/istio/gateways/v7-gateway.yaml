@@ -1,0 +1,50 @@
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: v7-gateway
+  namespace: v7
+  labels:
+    app: v7
+    istio.io/rev: default
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    # HTTP(redirect to HTTPS)
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - v7.example.com
+        - v7-api.example.com
+      tls:
+        httpsRedirect: true
+
+    # HTTPS(via cert-manager issued cert)
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      hosts:
+        - v7.example.com
+        - v7-api.example.com
+      tls:
+        mode: SIMPLE
+        credentialName: v7-tls
+        minProtocolVersion: TLSV1_2
+        cipherSuites:
+          - ECDHE-ECDSA-AES256-GCM-SHA384
+          - ECDHE-RSA-AES256-GCM-SHA384
+          - ECDHE-ECDSA-CHACHA20-POLY1305
+          - ECDHE-RSA-CHACHA20-POLY1305
+
+    # mTLS for service-to-service(internal)
+    - port:
+        number: 15443
+        name: mtls
+        protocol: HTTPS
+      hosts:
+        - v7.internal.cluster.local
+      tls:
+        mode: ISTIO_MUTUAL
