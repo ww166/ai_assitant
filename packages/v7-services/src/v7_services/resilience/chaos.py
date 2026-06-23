@@ -6,7 +6,7 @@ import asyncio
 import random
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Awaitable, Callable, TypeVar
+from typing import Any, Awaitable, Callable
 
 
 class FailureMode(str, Enum):

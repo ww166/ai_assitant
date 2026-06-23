@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import time
 
-import pytest
 
 
 def test_kernel_loop_throughput(benchmark) -> None:

@@ -103,7 +103,6 @@ def skills(
 ) -> None:
     """Skill 管理(列出 / 安装)。"""
     from pathlib import Path
-    import json
 
     skills_dir = Path(".v7/skills")
     if not skills_dir.exists():

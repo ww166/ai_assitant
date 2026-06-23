@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime
 from enum import Enum
 
 from v7_shared.errors_catalog import TaskLivenessViolationError

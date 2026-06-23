@@ -6,7 +6,6 @@ import pytest
 
 from v7_core.prompt import PromptBuilder, PromptComponent
 from v7_services.a2a import (
-    A2AClient,
     A2AMessage,
     A2AServer,
     AgentCard,

@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
-from enum import Enum
 from typing import Any
 
-from v7_shared.ids import AgentInstanceId, generate_id
+from v7_shared.ids import AgentInstanceId
 
 
 @dataclass

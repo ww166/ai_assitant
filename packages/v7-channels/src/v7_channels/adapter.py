@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, AsyncIterator, Protocol, runtime_checkable
 
-from v7_shared.ids import ChannelId, generate_id
+from v7_shared.ids import generate_id
 
 
 @dataclass

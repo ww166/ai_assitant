@@ -278,7 +278,8 @@ class TestBlueprintRegistry:
         reg2.register(Blueprint(name="x", description="x"))  # shared
         reg2.register(Blueprint(name="z", description="z"))  # new
 
-        synced = reg2.sync_gossip(reg1)
+        synced_count = reg2.sync_gossip(reg1)
+        assert synced_count == 1  # y was synced
         # reg2 had x already, picked up y from reg1
         assert "y" in reg2._blueprints  # type: ignore[attr-defined]
 

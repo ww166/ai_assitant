@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
 
 import pytest
 
 from v7_cognition.learning import (
-    Challenge,
     DevilsAdvocate,
     LearningSignal,
     Reflection,
@@ -26,14 +24,8 @@ from v7_services.pmp import (
     WBSNode,
 )
 from v7_services.quality import (
-    AcceptanceValidator,
     CheckLevel,
-    CheckResult,
-    CrossValidator,
     FiveLevelValidation,
-    InvariantValidator,
-    PolicyValidator,
-    SchemaValidator,
 )
 from v7_services.safety import (
     InjectionDetector,
@@ -46,7 +38,6 @@ from v7_services.safety import (
 )
 from v7_services.security import (
     AuditLogger,
-    AuthResult,
     Credentials,
     IAMManager,
     RateLimiter,

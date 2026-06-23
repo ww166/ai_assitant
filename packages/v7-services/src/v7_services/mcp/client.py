@@ -90,7 +90,6 @@ class MCPServer:
         if method == "tools/call":
             params = request.get("params", {})
             tool_name = params.get("name")
-            args = params.get("arguments", {})
             if tool_name in self._tools:
                 return {"content": [{"type": "text", "text": f"called {tool_name}"}]}
             return {"error": f"tool {tool_name} not found"}

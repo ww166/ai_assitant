@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 
 import pytest
 
@@ -109,7 +108,6 @@ class TestTUI:
 class TestCLIExtended:
     def test_init_command(self, tmp_path, monkeypatch) -> None:
         """init 创建 .v7/ 目录。"""
-        import os
 
         monkeypatch.chdir(tmp_path)
         runner = CliRunner()
@@ -274,7 +272,6 @@ class TestIntegrationFullStack:
             QualityCheck,
             SafetyCheck,
             Supervisor,
-            ViolationAction,
         )
 
         sup = Supervisor(checks=[
