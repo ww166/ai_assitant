@@ -1,0 +1,105 @@
+# Toxiproxy Chaos 代理配置
+# 用于在测试环境中注入各种网络故障,验证 v7 弹性
+#
+# Toxiproxy 启动(独立服务):
+#   docker run -d --name toxiproxy -p 8474:8474 ghcr.io/shopify/toxiproxy
+#
+# 然后此配置文件会被 toxiproxy-cli 应用:
+#   toxiproxy-cli -h localhost:8474 push config.json
+
+version: "1.0"
+
+proxies:
+  # LLM provider(Anthropic) — 测试延迟、超时、断连
+  - name: "anthropic"
+    listen: "0.0.0.0:29000"
+    upstream: "api.anthropic.com:443"
+    enabled: true
+
+  # Redis — 测试连接断开
+  - name: "redis"
+    listen: "0.0.0.0:29001"
+    upstream: "redis:6379"
+    enabled: false  # 仅在需要时启用
+
+  # PostgreSQL — 测试慢查询
+  - name: "postgres"
+    listen: "0.0.0.0:29002"
+    upstream: "postgres:5432"
+    enabled: false
+
+# Toxics 模板(可按需启用)
+toxics:
+  - name: "anthropic_latency"
+    type: "latency"
+    proxy: "anthropic"
+    enabled: false
+    toxicity: 0.0
+    attributes:
+      latency: 5000  # 5 秒延迟
+
+  - name: "anthropic_timeout"
+    type: "timeout"
+    proxy: "anthropic"
+    enabled: false
+    toxicity: 0.0
+    attributes:
+      timeout: 30000  # 30 秒超时
+
+  - name: "anthropic_bandwidth"
+    type: "bandwidth"
+    proxy: "anthropic"
+    enabled: false
+    toxicity: 0.0
+    attributes:
+      rate: 1  # KB/s
+
+  - name: "anthropic_reset_peer"
+    type: "reset_peer"
+    proxy: "anthropic"
+    enabled: false
+    toxicity: 0.0
+    attributes:
+      timeout: 0
+
+  - name: "anthropic_slow_close"
+    type: "slow_close"
+    proxy: "anthropic"
+    enabled: false
+    toxicity: 0.0
+    attributes:
+      delay: 1000
+
+# 测试场景
+scenarios:
+  - name: "latency_5s"
+    description: "5 秒延迟测试 v7 是否触发 fallback"
+    apply:
+      - toxic: "anthropic_latency"
+        enabled: true
+        toxicity: 1.0
+    duration_seconds: 60
+
+  - name: "timeout_30s"
+    description: "30 秒超时测试 v7 重试逻辑"
+    apply:
+      - toxic: "anthropic_timeout"
+        enabled: true
+        toxicity: 1.0
+    duration_seconds: 60
+
+  - name: "bandwidth_1kbps"
+    description: "1KB/s 带宽测试流式响应"
+    apply:
+      - toxic: "anthropic_bandwidth"
+        enabled: true
+        toxicity: 1.0
+    duration_seconds: 120
+
+  - name: "connection_reset"
+    description: "连接重置测试重连"
+    apply:
+      - toxic: "anthropic_reset_peer"
+        enabled: true
+        toxicity: 1.0
+    duration_seconds: 30

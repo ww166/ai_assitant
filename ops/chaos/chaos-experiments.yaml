@@ -1,0 +1,62 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: Schedule
+metadata:
+  name: v7-weekly-chaos
+  namespace: chaos-mesh
+spec:
+  schedule: "0 9 * * MON"  # 每周一 9:00 跑
+  type: Schedule
+  historyLimit: 5
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  scheduleItems:
+    - name: "v7-pod-kill"
+      template: |
+        apiVersion: chaos-mesh.org/v1alpha1
+        kind: PodChaos
+        metadata:
+          name: v7-pod-kill-{{ .Iteration }}
+          namespace: v7
+        spec:
+          action: pod-kill
+          mode: one
+          selector:
+            namespaces: [v7]
+            labelSelectors:
+              app.kubernetes.io/name: v7
+          duration: "30s"
+    - name: "v7-network-delay"
+      template: |
+        apiVersion: chaos-mesh.org/v1alpha1
+        kind: NetworkChaos
+        metadata:
+          name: v7-network-delay-{{ .Iteration }}
+          namespace: v7
+        spec:
+          action: delay
+          mode: all
+          selector:
+            namespaces: [v7]
+          delay:
+            latency: "200ms"
+            jitter: "50ms"
+            correlation: "75"
+          duration: "120s"
+    - name: "v7-cpu-stress"
+      template: |
+        apiVersion: chaos-mesh.org/v1alpha1
+        kind: StressChaos
+        metadata:
+          name: v7-cpu-stress-{{ .Iteration }}
+          namespace: v7
+        spec:
+          mode: one
+          selector:
+            namespaces: [v7]
+            labelSelectors:
+              app.kubernetes.io/name: v7
+          stressors:
+            cpu:
+              workers: 2
+              load: 80
+          duration: "60s"
