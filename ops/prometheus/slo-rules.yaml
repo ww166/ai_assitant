@@ -1,0 +1,174 @@
+# Prometheus SLO/SLI Recording Rules + Alerts
+# 用于计算错误预算和 burn rate
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: v7-slo-rules
+  namespace: monitoring
+  labels:
+    app: v7
+    role: alert-rules
+spec:
+  groups:
+    # ============ SLO 1: Availability 99.9% (30-day) ============
+    - name: v7.slo.availability
+      interval: 30s
+      rules:
+        # 30-day SLI:成功请求 / 总请求
+        - record: v7:slo:availability_30d:ratio
+          expr: |
+            sum(rate(v7_http_requests_total{status!~"5.."}[30d]))
+            /
+            sum(rate(v7_http_requests_total[30d]))
+
+        # 30-day error budget consumed(0.1% = 100% budget)
+        - record: v7:slo:availability_30d:error_budget_consumed
+          expr: 1 - v7:slo:availability_30d:ratio
+        # 标准化为百分比
+        - record: v7:slo:availability_30d:error_budget_consumed_percent
+          expr: (1 - v7:slo:availability_30d:ratio) * 100 / 0.001
+
+        # 多窗口 burn rate(Google SRE Workbook)
+        # 1h 14.4x burn = 在 2 天内耗尽 30 天预算
+        - record: v7:slo:burn_rate:1h
+          expr: (1 - (sum(rate(v7_http_requests_total{status!~"5.."}[1h])) / sum(rate(v7_http_requests_total[1h])))) / 0.001
+        # 6h 6x burn = 在 5 天内耗尽
+        - record: v7:slo:burn_rate:6h
+          expr: (1 - (sum(rate(v7_http_requests_total{status!~"5.."}[6h])) / sum(rate(v7_http_requests_total[6h])))) / 0.001
+        # 24h 3x burn = 在 10 天内耗尽
+        - record: v7:slo:burn_rate:24h
+          expr: (1 - (sum(rate(v7_http_requests_total{status!~"5.."}[24h])) / sum(rate(v7_http_requests_total[24h])))) / 0.001
+        # 3天 1x burn(正常消耗率)
+        - record: v7:slo:burn_rate:3d
+          expr: (1 - (sum(rate(v7_http_requests_total{status!~"5.."}[3d])) / sum(rate(v7_http_requests_total[3d])))) / 0.001
+
+    # ============ SLO 2: Latency P99 < 30s ============
+    - name: v7.slo.latency
+      interval: 30s
+      rules:
+        - record: v7:slo:latency_p99:5m
+          expr: |
+            histogram_quantile(0.99,
+              sum by (le) (rate(v7_http_request_duration_seconds_bucket[5m]))
+            )
+
+        - record: v7:slo:latency_p99:30m
+          expr: |
+            histogram_quantile(0.99,
+              sum by (le) (rate(v7_http_request_duration_seconds_bucket[30m]))
+            )
+
+    # ============ SLO 3: Cost < $50/day ============
+    - name: v7.slo.cost
+      interval: 1m
+      rules:
+        - record: v7:slo:cost:hourly
+          expr: increase(v7_cost_today_usd[1h])
+
+        - record: v7:slo:cost:daily_budget_consumed_percent
+          expr: v7_cost_today_usd * 100 / 50
+
+    # ============ SLO 4: Cache hit rate ≥ 85% ============
+    - name: v7.slo.cache
+      interval: 1m
+      rules:
+        - record: v7:slo:cache_hit_rate:5m
+          expr: |
+            sum(rate(v7_cache_hit_total[5m]))
+            /
+            (sum(rate(v7_cache_hit_total[5m])) + sum(rate(v7_cache_miss_total[5m])))
+
+    # ============ SLO 5: Deadlock-free (target: 100%) ============
+    - name: v7.slo.deadlock
+      interval: 30s
+      rules:
+        - record: v7:slo:deadlock_free:1h
+          expr: 1 - (sum(increase(v7_deadlock_detections_total[1h])) > 0)
+
+    # ============ SLO Alerts (基于 multi-window burn rate) ============
+    - name: v7.slo.alerts
+      interval: 30s
+      rules:
+        # 高优先级:1h 14.4x burn = 2 天耗尽
+        - alert: V7AvailabilityBurnRateHighFast
+          expr: v7:slo:burn_rate:1h > 14.4
+          for: 2m
+          labels:
+            severity: critical
+            service: v7
+            slo: availability
+          annotations:
+            summary: "v7 availability SLO burn rate CRITICAL"
+            description: "1h burn rate {{ $value | humanize }}x — at this rate 30d budget exhausted in 2 days"
+
+        # 中优先级:6h 6x burn = 5 天耗尽
+        - alert: V7AvailabilityBurnRateHighSlow
+          expr: v7:slo:burn_rate:6h > 6
+          for: 5m
+          labels:
+            severity: warning
+            service: v7
+            slo: availability
+          annotations:
+            summary: "v7 availability SLO burn rate elevated"
+            description: "6h burn rate {{ $value | humanize }}x — at this rate 30d budget exhausted in 5 days"
+
+        # 慢烧:3天 1x(正常,但持续 1x 表示消耗预期)
+        - alert: V7AvailabilityBurnRateOnTrack
+          expr: v7:slo:burn_rate:3d > 1.1
+          for: 30m
+          labels:
+            severity: info
+            service: v7
+            slo: availability
+          annotations:
+            summary: "v7 SLO burn slightly above expected"
+            description: "3-day burn rate {{ $value | humanize }}x — investigation recommended"
+
+        # Latency SLO violation
+        - alert: V7LatencySLOViolation
+          expr: v7:slo:latency_p99:30m > 30
+          for: 10m
+          labels:
+            severity: warning
+            service: v7
+            slo: latency
+          annotations:
+            summary: "v7 P99 latency SLO violated"
+            description: "P99 latency {{ $value | humanizeDuration }} > 30s SLO"
+
+        # Cost SLO violation
+        - alert: V7CostSLOExceeded
+          expr: v7:slo:cost:daily_budget_consumed_percent > 100
+          for: 5m
+          labels:
+            severity: critical
+            service: v7
+            slo: cost
+          annotations:
+            summary: "v7 daily cost exceeded budget"
+            description: "Daily cost {{ $value | humanize }}% of $50 budget"
+
+        # Cache SLO violation
+        - alert: V7CacheHitRateBelowSLO
+          expr: v7:slo:cache_hit_rate:5m < 0.85
+          for: 15m
+          labels:
+            severity: warning
+            service: v7
+            slo: cache
+          annotations:
+            summary: "v7 cache hit rate below SLO"
+            description: "Cache hit rate {{ $value | humanizePercentage }} < 85% SLO"
+
+        # Deadlock SLO violation(should never happen)
+        - alert: V7DeadlockDetectedSLOViolation
+          expr: v7:slo:deadlock_free:1h == 0
+          for: 1m
+          labels:
+            severity: critical
+            service: v7
+            slo: deadlock
+          annotations:
+            summary: "v7 deadlock detected (SLO violation)"
+            description: "Deadlock-free SLO violated — investigate immediately"
