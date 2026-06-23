@@ -1,0 +1,63 @@
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+  labels:
+    app: cert-manager
+spec:
+  acme:
+    # Let's Encrypt 生产服务器
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: ops@v7.example.com
+    privateKeySecretRef:
+      name: letsencrypt-prod-account-key
+    solvers:
+      - http01:
+          ingress:
+            class: nginx
+            # 仅用于 v7 ingress
+            selector:
+              matchLabels:
+                app.kubernetes.io/name: v7
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+  labels:
+    app: cert-manager
+spec:
+  acme:
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    email: ops@v7.example.com
+    privateKeySecretRef:
+      name: letsencrypt-staging-account-key
+    solvers:
+      - http01:
+          ingress:
+            class: nginx
+            selector:
+              matchLabels:
+                app.kubernetes.io/name: v7
+---
+# 通配符证书(单域名 DNS-01 挑战)
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: v7-wildcard-tls
+  namespace: v7
+spec:
+  secretName: v7-wildcard-tls
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - "v7.example.com"
+    - "*.v7.example.com"
+  duration: 2160h  # 90 天
+  renewBefore: 720h  # 30 天前续期
+  # 使用 Route53 DNS-01 挑战(通配符必须 DNS-01)
+  dnsNames:
+    - "v7.example.com"
+    - "*.v7.example.com"
+  # 注意:实际需要配置 AWS access key Secret

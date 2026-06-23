@@ -1,0 +1,128 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: v7
+  namespace: v7
+  labels:
+    app: v7
+    # cert-manager 标签(让 issuer 自动签发)
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  annotations:
+    # cert-manager 自动注入 TLS
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    # 强制 HTTPS
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # HSTS(1 年)
+    nginx.ingress.kubernetes.io/hsts: "true"
+    nginx.ingress.kubernetes.io/hsts-max-age: "31536000"
+    nginx.ingress.kubernetes.io/hsts-include-subdomains: "true"
+    # 限流(每分钟 100 请求)
+    nginx.ingress.kubernetes.io/limit-rps: "100"
+    # CORS(v7 API 多域访问)
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "Authorization, Content-Type, X-V7-Goal-Id"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - v7.example.com
+        - v7-api.example.com
+      # cert-manager 自动创建的 Secret
+      secretName: v7-tls
+  rules:
+    - host: v7.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: v7
+                port:
+                  number: 8080
+    - host: v7-api.example.com
+      http:
+        paths:
+          - path: /v1/
+            pathType: Prefix
+            backend:
+              service:
+                name: v7
+                port:
+                  number: 8080
+          - path: /health/
+            pathType: Prefix
+            backend:
+              service:
+                name: v7
+                port:
+                  number: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: v7-monitoring
+  namespace: monitoring
+  labels:
+    app: v7-monitoring
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # Basic auth(简单保护)
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: v7-monitoring-auth
+    nginx.ingress.kubernetes.io/auth-realm: "v7 Monitoring"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - grafana.v7.example.com
+        - prometheus.v7.example.com
+        - jaeger.v7.example.com
+      secretName: v7-monitoring-tls
+  rules:
+    - host: grafana.v7.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: grafana
+                port:
+                  number: 80
+    - host: prometheus.v7.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: prometheus-operated
+                port:
+                  number: 9090
+    - host: jaeger.v7.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: jaeger-query
+                port:
+                  number: 16686
+---
+apiVersion: networking.k8s.io/v1
+kind: Secret
+metadata:
+  name: v7-monitoring-auth
+  namespace: monitoring
+type: Opaque
+stringData:
+  # htpasswd 格式:username:bcrypt_hash
+  # 生成:htpasswd -nb admin <password>
+  auth: |
+    admin:$apr1$gxwTBqAk$LxJc9h5DLpYH5KZWL0.Gm1

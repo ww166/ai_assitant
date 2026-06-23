@@ -1,0 +1,78 @@
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: v7-dns-endpoint
+  namespace: v7
+spec:
+  endpoints:
+    # v7 主 API
+    - dnsName: v7.example.com
+      recordTTL: 300
+      recordType: A
+      targets:
+        - kind: Ingress
+          # 实际由 Ingress 控制器自动填充(动态变化)
+    - dnsName: v7-api.example.com
+      recordTTL: 300
+      recordType: CNAME
+      targets:
+        - v7.example.com
+
+    # Jaeger UI
+    - dnsName: jaeger.v7.example.com
+      recordTTL: 300
+      recordType: CNAME
+      targets:
+        - v7.example.com
+
+    # Grafana
+    - dnsName: grafana.v7.example.com
+      recordTTL: 300
+      recordType: CNAME
+      targets:
+        - v7.example.com
+
+    # Argo Workflows
+    - dnsName: argo.v7.example.com
+      recordTTL: 300
+      recordType: CNAME
+      targets:
+        - v7.example.com
+
+    # Prometheus / Alertmanager
+    - dnsName: prometheus.v7.example.com
+      recordTTL: 300
+      recordType: CNAME
+      targets:
+        - v7.example.com
+
+---
+# ExternalDNS Helm values 部署(由 Helm operator 安装)
+# 这里仅作为 reference,实际部署由 GitOps 完成
+# helm install external-dns bitnami/external-dns \
+#   --set provider=aws \
+#   --set aws.zoneType=public \
+#   --set txtOwnerId=v7-external-dns \
+#   --set policy=sync \
+#   --set sources=[ingress,service]
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: external-dns-config
+  namespace: external-dns
+data:
+  # 全局 ExternalDNS 配置
+  # (实际由 Helm operator 部署,这里作为 documentation)
+  policy: sync
+  registry: txt
+  txtOwnerId: v7-external-dns
+  txtPrefix: "v7-"
+  # 来源:Service + Ingress
+  sources: |
+    - service
+    - ingress
+  # 排除内部 namespace
+  exclude: |
+    - kube-system
+    - monitoring
+  interval: "1m"
