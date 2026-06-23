@@ -123,7 +123,7 @@ class PostgresPersistence(PersistenceAdapter):
             return [dict(r._mapping) for r in rows]
 
     @asynccontextmanager
-    async def transaction(self):
+    async def begin_transaction(self):
         """事务。"""
         from sqlalchemy.ext.asyncio import async_sessionmaker
 

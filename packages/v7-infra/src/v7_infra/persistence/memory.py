@@ -88,7 +88,7 @@ class InMemoryPersistence(PersistenceAdapter):
             )
 
     @asynccontextmanager
-    async def transaction(self):
+    async def begin_transaction(self):
         """事务(noop,InMemory 默认无隔离需求)。"""
         yield self
 

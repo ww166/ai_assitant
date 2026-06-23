@@ -107,7 +107,7 @@ class RedisPersistence(PersistenceAdapter):
         return results
 
     @asynccontextmanager
-    async def transaction(self):
+    async def begin_transaction(self):
         """事务(pipeline 批量执行)。"""
         async with _RedisTransaction(self._client):
             yield self

@@ -36,7 +36,7 @@ class PersistenceAdapter(Protocol):
         """执行查询(后端相关,SQL backend 用 SQL,KV backend 用 key 模式)。"""
         ...
 
-    async def transaction(self) -> "Transaction":
+    async def begin_transaction(self) -> "Transaction":
         """开启事务。"""
         ...
 

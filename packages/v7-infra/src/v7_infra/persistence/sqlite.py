@@ -130,7 +130,7 @@ class SQLitePersistence(PersistenceAdapter):
         return list(params.values())
 
     @asynccontextmanager
-    async def transaction(self):
+    async def begin_transaction(self):
         """事务。"""
         async with aiosqlite.connect(self._db_path) as db:
             tx = _SQLiteTransaction(db)

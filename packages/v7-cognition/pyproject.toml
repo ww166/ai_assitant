@@ -1,0 +1,31 @@
+[project]
+name = "v7-cognition"
+version = "7.0.0"
+description = "v7 cognition layer (Memory 6 layers + Context + Constraint + Belief + Intent + KG)"
+requires-python = ">=3.11,<3.14"
+license = { text = "Apache-2.0" }
+authors = [{ name = "v7 Team", email = "team@v7.example.com" }]
+readme = "README.md"
+dependencies = [
+    "v7-shared>=7.0.0",
+    "v7-core>=7.0.0",
+]
+
+[project.optional-dependencies]
+infra = ["v7-infra>=7.0.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/v7_cognition"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/v7_cognition/py.typed" = "v7_cognition/py.typed"
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.mypy]
+strict = true
