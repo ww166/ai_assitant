@@ -1,0 +1,39 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: v7-platform
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: v7 Industrial-grade AI Agent System
+  sourceRepos:
+    - https://github.com/v7-org/v7
+    - git@github.com:v7-org/v7
+  destinations:
+    - namespace: v7
+      server: '*'
+    - namespace: v7-staging
+      server: '*'
+    - namespace: v7-prod-us
+      server: '*'
+    - namespace: v7-prod-eu
+      server: '*'
+    - namespace: v7-prod-ap
+      server: '*'
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ''
+      kind: ConfigMap
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
+  roles:
+    - name: admin
+      policies:
+        - p, proj:v7-platform:admin, applications, *, v7-platform/*, allow
+      groups:
+        - v7-admins

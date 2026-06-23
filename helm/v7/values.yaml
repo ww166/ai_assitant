@@ -1,0 +1,182 @@
+# v7 Helm 默认值
+# 所有可配置项(无硬编码,所有敏感值通过 Secret 引用)
+
+# -- 副本与调度 --
+replicaCount: 3
+
+image:
+  repository: ghcr.io/v7-org/v7
+  tag: "7.0.0"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# -- 服务账户 --
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# -- Pod 配置 --
+podAnnotations: {}
+podSecurityContext:
+  fsGroup: 1000
+  runAsNonRoot: true
+  runAsUser: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1000
+
+# -- Service --
+service:
+  type: ClusterIP
+  port: 8080
+  metricsPort: 9090
+  healthPort: 8081
+
+# -- 资源 --
+resources:
+  limits:
+    cpu: "2"
+    memory: "4Gi"
+  requests:
+    cpu: "500m"
+    memory: "1Gi"
+
+# -- 自动伸缩 --
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+# -- 探针 --
+livenessProbe:
+  httpGet:
+    path: /health/live
+    port: http-health
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /health/ready
+    port: http-health
+  initialDelaySeconds: 10
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 2
+
+# -- 持久化(适配 SQLite 路径或 PVC) --
+persistence:
+  enabled: true
+  size: 10Gi
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+
+# -- v7 配置 --
+v7:
+  config:
+    # 模型设置(无硬编码,支持从外部 Secret 覆盖)
+    model:
+      primary: "anthropic/claude-sonnet-4-6"
+      fallback: "anthropic/claude-haiku-4-5"
+      temperature: "0"
+    # 启用通道
+    channels:
+      enabled: ["cli", "http"]
+    # Supervisor
+    supervisor:
+      enabled: true
+      checks: ["invariant", "cost", "progress", "quality", "safety"]
+    # Cost 控制
+    cost:
+      budget_per_session_usd: "10.0"
+      budget_per_goal_usd: "50.0"
+    # OTel
+    otel:
+      enabled: true
+      exporter: "otlp"
+    # Logging
+    logLevel: "INFO"
+
+# -- LLM API Keys(从 Secret 引用,绝不硬编码) --
+llmSecrets:
+  anthropicApiKey: "anthropic-api-key"  # Secret 名,key 在 Secret 中
+  openaiApiKey: "openai-api-key"
+  googleApiKey: "google-api-key"
+
+# -- Slack/Discord/Telegram(从 Secret 引用) --
+channelSecrets:
+  slackBotToken: "slack-bot-token"
+  slackChannelId: "slack-channel-id"
+  discordBotToken: "discord-bot-token"
+  discordChannelId: "discord-channel-id"
+  telegramBotToken: "telegram-bot-token"
+
+# -- Postgres / Redis 配置 --
+external:
+  postgres:
+    enabled: false  # 设为 true 启用外部 Postgres
+    host: ""
+    port: 5432
+    database: "v7"
+    existingSecret: "v7-postgres-secret"  # 含 user/password
+  redis:
+    enabled: false
+    host: ""
+    port: 6379
+    existingSecret: "v7-redis-secret"
+
+# -- Ingress --
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: v7.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# -- ServiceMonitor(Prometheus Operator) --
+serviceMonitor:
+  enabled: true
+  interval: 30s
+  scrapeTimeout: 10s
+  labels: {}
+
+# -- PodMonitor --
+podMonitor:
+  enabled: true
+
+# -- PDB (PodDisruptionBudget) --
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# -- NetworkPolicy --
+networkPolicy:
+  enabled: true
+
+# -- ServiceAccount RBAC --
+rbac:
+  create: true
+
+# -- 节点选择 --
+nodeSelector: {}
+tolerations: []
+affinity: {}

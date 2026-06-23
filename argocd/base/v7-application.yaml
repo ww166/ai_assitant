@@ -1,0 +1,50 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: v7
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: v7
+    app.kubernetes.io/part-of: v7-platform
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  # 多区域 sourceRef:ApplicationSet + matrix
+  source:
+    repoURL: https://github.com/v7-org/v7
+    targetRevision: HEAD
+    path: helm/v7
+    helm:
+      # Helm 值文件覆盖(从 ArgoCD ConfigMap / Vault 引用)
+      valueFiles:
+        - values.yaml
+        - ../../argocd/overlays/production/values.yaml
+      parameters:
+        - name: image.tag
+          value: $ARGOCD_APP_REVISION
+  destination:
+    server: https://kubernetes.default.svc
+    # 多区域 destination via ApplicationSet matrix
+    namespace: v7
+  project: v7-platform
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  revisionHistoryLimit: 10
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas

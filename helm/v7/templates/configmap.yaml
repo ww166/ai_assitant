@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "v7.fullname" . }}-config
+  labels:
+    {{- include "v7.labels" . | nindent 4 }}
+data:
+  # v7 settings.json
+  settings.json: |
+    {
+      "version": "7.0.0",
+      "model": {
+        "primary": "{{ .Values.v7.config.model.primary }}",
+        "fallback": "{{ .Values.v7.config.model.fallback }}",
+        "temperature": {{ .Values.v7.config.model.temperature }}
+      },
+      "channels": {
+        "enabled": {{ .Values.v7.config.channels.enabled | toJson }}
+      },
+      "supervisor": {
+        "enabled": {{ .Values.v7.config.supervisor.enabled }},
+        "checks": {{ .Values.v7.config.supervisor.checks | toJson }}
+      },
+      "cost": {
+        "budget_per_session_usd": {{ .Values.v7.config.cost.budget_per_session_usd }},
+        "budget_per_goal_usd": {{ .Values.v7.config.cost.budget_per_goal_usd }}
+      },
+      "otel": {
+        "enabled": {{ .Values.v7.config.otel.enabled }},
+        "exporter": "{{ .Values.v7.config.otel.exporter }}"
+      },
+      "log_level": "{{ .Values.v7.config.logLevel }}"
+    }

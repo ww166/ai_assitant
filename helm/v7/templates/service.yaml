@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "v7.fullname" . }}
+  labels:
+    {{- include "v7.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+    - name: http-metrics
+      port: {{ .Values.service.metricsPort }}
+      targetPort: http-metrics
+      protocol: TCP
+    - name: http-health
+      port: {{ .Values.service.healthPort }}
+      targetPort: http-health
+      protocol: TCP
+  selector:
+    {{- include "v7.selectorLabels" . | nindent 4 }}

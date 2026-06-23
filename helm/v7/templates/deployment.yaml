@@ -1,0 +1,141 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "v7.fullname" . }}
+  labels:
+    {{- include "v7.labels" . | nindent 4 }}
+    app.kubernetes.io/component: server
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "v7.selectorLabels" . | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      annotations:
+        # Prometheus 抓取注解(PodMonitor 使用)
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "v7.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: server
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "v7.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.rbac.create }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: v7
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+            - name: http-metrics
+              containerPort: {{ .Values.service.metricsPort }}
+              protocol: TCP
+            - name: http-health
+              containerPort: {{ .Values.service.healthPort }}
+              protocol: TCP
+          # 关键:从 Secret 引用 API Key(非硬编码)
+          env:
+            - name: V7_LLM_PROVIDER
+              value: "anthropic"
+            - name: V7_LLM_MODEL
+              value: "{{ .Values.v7.config.model.primary }}"
+            - name: V7_LLM_TEMPERATURE
+              value: "{{ .Values.v7.config.model.temperature }}"
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.llmSecrets.anthropicApiKey }}
+                  key: api-key
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.llmSecrets.openaiApiKey }}
+                  key: api-key
+                  optional: true
+            - name: V7_SLACK_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.channelSecrets.slackBotToken }}
+                  key: token
+                  optional: true
+            - name: V7_DISCORD_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.channelSecrets.discordBotToken }}
+                  key: token
+                  optional: true
+            - name: V7_TELEGRAM_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.channelSecrets.telegramBotToken }}
+                  key: token
+                  optional: true
+            - name: V7_CONFIG_PATH
+              value: /etc/v7/settings.json
+            - name: V7_LOG_LEVEL
+              value: "{{ .Values.v7.config.logLevel }}"
+          volumeMounts:
+            - name: config
+              mountPath: /etc/v7
+              readOnly: true
+            - name: data
+              mountPath: /home/v7/.local/share/v7
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          livenessProbe:
+            {{- toYaml .Values.livenessProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.readinessProbe | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http-health
+            failureThreshold: 30
+            periodSeconds: 5
+          command: ["python", "-m", "v7_cli"]
+          args: ["serve", "--host", "0.0.0.0", "--port", "{{ .Values.service.port | toString }}"]
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "v7.fullname" . }}-config
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "v7.fullname" . }}-data
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

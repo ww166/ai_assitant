@@ -1,0 +1,24 @@
+apiVersion: v2
+name: v7
+description: |
+  v7 Industrial-grade AI Agent System.
+  v7 工业级 AI Agent 系统 Helm chart。
+type: application
+version: 7.0.0
+appVersion: "7.0.0"
+home: https://github.com/v7-org/v7
+sources:
+  - https://github.com/v7-org/v7
+keywords:
+  - ai
+  - agent
+  - llm
+  - claude
+  - mcp
+  - a2a
+maintainers:
+  - name: v7 Team
+    email: team@v7.example.com
+annotations:
+  category: AI Infrastructure
+  licenses: Apache-2.0

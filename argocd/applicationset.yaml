@@ -1,0 +1,58 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: v7-multiregion
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    # 多区域矩阵生成
+    - list:
+        elements:
+          - region: us-east-1
+            cluster: v7-prod-us-east-1
+            namespace: v7-prod-us
+            url: https://v7-us-east-1.eks.example.com
+          - region: eu-west-1
+            cluster: v7-prod-eu-west-1
+            namespace: v7-prod-eu
+            url: https://v7-eu-west-1.eks.example.com
+          - region: ap-southeast-1
+            cluster: v7-prod-ap-southeast-1
+            namespace: v7-prod-ap
+            url: https://v7-ap-southeast-1.eks.example.com
+  template:
+    metadata:
+      name: 'v7-{{ .region }}'
+      labels:
+        region: '{{ .region }}'
+        cluster: '{{ .cluster }}'
+    spec:
+      project: v7-platform
+      source:
+        repoURL: https://github.com/v7-org/v7
+        targetRevision: HEAD
+        path: helm/v7
+        helm:
+          releaseName: 'v7-{{ .region }}'
+          valueFiles:
+            - values.yaml
+            - ../../argocd/overlays/production/values.yaml
+      destination:
+        name: '{{ .cluster }}'
+        namespace: '{{ .namespace }}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 5m
+      revisionHistoryLimit: 20

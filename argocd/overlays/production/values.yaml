@@ -1,0 +1,73 @@
+replicaCount: 5
+
+image:
+  tag: "7.0.0"
+  pullPolicy: IfNotPresent
+
+resources:
+  limits:
+    cpu: "4"
+    memory: "8Gi"
+  requests:
+    cpu: "1"
+    memory: "2Gi"
+
+autoscaling:
+  enabled: true
+  minReplicas: 5
+  maxReplicas: 50
+  targetCPUUtilizationPercentage: 60
+  targetMemoryUtilizationPercentage: 75
+
+persistence:
+  enabled: true
+  size: 50Gi
+  storageClass: "gp3"
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+  hosts:
+    - host: v7.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - hosts:
+        - v7.example.com
+      secretName: v7-tls
+
+external:
+  postgres:
+    enabled: true
+    host: v7-postgres.prod.svc.cluster.local
+    port: 5432
+    database: "v7"
+    existingSecret: "v7-postgres-secret"
+  redis:
+    enabled: true
+    host: v7-redis.prod.svc.cluster.local
+    port: 6379
+    existingSecret: "v7-redis-secret"
+
+v7:
+  config:
+    model:
+      primary: "anthropic/claude-sonnet-4-6"
+      fallback: "anthropic/claude-haiku-4-5"
+      temperature: "0"
+    channels:
+      enabled: ["cli", "http", "websocket", "slack", "discord"]
+    supervisor:
+      enabled: true
+      checks: ["invariant", "cost", "progress", "quality", "safety"]
+    cost:
+      budget_per_session_usd: "10.0"
+      budget_per_goal_usd: "50.0"
+    otel:
+      enabled: true
+      exporter: "otlp"
+    logLevel: "INFO"
