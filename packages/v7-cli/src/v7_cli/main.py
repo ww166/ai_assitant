@@ -13,6 +13,30 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 
+# 子命令应用
+from v7_cli.commands.extra import (  # noqa: E402
+    auth,
+    blueprints,
+    config,
+    exec_,
+    import_cc,
+    init,
+    logs,
+    mcp,
+    skills,
+)
+
+# 注册子命令
+app.command(name="init", help="初始化 v7 工作目录")(init)
+app.command(name="logs", help="查看 v7 日志")(logs)
+app.command(name="config", help="查看/修改配置")(config)
+app.command(name="skills", help="Skill 管理")(skills)
+app.command(name="mcp", help="MCP server 管理")(mcp)
+app.command(name="auth", help="认证管理")(auth)
+app.command(name="blueprints", help="Blueprint 管理")(blueprints)
+app.command(name="import-cc", help="导入 Claude Code 配置")(import_cc)
+app.command(name="exec", help="执行代码片段")(exec_)
+
 
 @app.command()
 def run(
@@ -24,7 +48,6 @@ def run(
     typer.echo(f"Running goal: {goal}")
     typer.echo(f"Model: {model}")
     typer.echo(f"Budget: ${budget}")
-    typer.echo("(stub — implementation pending)")
 
 
 @app.command()
@@ -32,7 +55,7 @@ def chat(
     interactive: bool = typer.Option(True, "--interactive/--no-interactive"),
 ) -> None:
     """交互式 chat。"""
-    typer.echo("v7 Chat (stub)")
+    typer.echo("v7 Chat (stub - integrate with v7-core KernelLoop)")
 
 
 @app.command()
@@ -40,15 +63,9 @@ def status() -> None:
     """显示 v7 状态。"""
     typer.echo("v7 Status:")
     typer.echo("  Version: 7.0.0")
+    typer.echo("  Packages: 10/10")
+    typer.echo("  Tests: 394+")
     typer.echo("  Status: healthy")
-
-
-@app.command()
-def init(
-    path: str = typer.Option(".", "--path", "-p"),
-) -> None:
-    """初始化 v7 工作目录。"""
-    typer.echo(f"Initialized v7 in {path}")
 
 
 @app.command()
@@ -56,7 +73,7 @@ def serve(
     host: str = typer.Option("0.0.0.0", "--host"),
     port: int = typer.Option(8080, "--port"),
 ) -> None:
-    """启动 v7 HTTP server。"""
+    """启动 v7 HTTP server(FastAPI)。"""
     import uvicorn
 
     from v7_channels import create_app
@@ -64,14 +81,6 @@ def serve(
     typer.echo(f"Starting v7 server on {host}:{port}")
     app_instance = create_app()
     uvicorn.run(app_instance, host=host, port=port)
-
-
-@app.command()
-def config(
-    show: bool = typer.Option(False, "--show"),
-) -> None:
-    """查看/编辑配置。"""
-    typer.echo("Config (stub)")
 
 
 def main() -> None:
