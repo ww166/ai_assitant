@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v7 Web UI</title>
+  <script>
+    // API endpoint 配置 — 生产可通过 nginx 反代,把 /v1 → http://v7-api:8080
+    window.V7_ENDPOINT = window.V7_ENDPOINT || '/v1';
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
