@@ -7,9 +7,12 @@
 - 结构化日志(structlog)
 - 时间工具
 - 公共 Pydantic 验证类型
+- 统一术语表(terminology) — 单一真相源
+- 应用运行时状态(app_state) — 进程级单例
 """
 
 from v7_shared._version import __version__
+from v7_shared.app_state import AppState, get_app_state
 from v7_shared.config import HarnessConfig
 from v7_shared.errors import V7Error
 from v7_shared.ids import (
@@ -35,6 +38,37 @@ from v7_shared.ids import (
     generate_id,
 )
 from v7_shared.logging import configure_logging, get_logger
+from v7_shared.terminology import (
+    ALL_CONSTRAINT_EDGES,
+    ALL_DOMAINS,
+    ALL_HOOK_EVENTS,
+    ALL_HOOK_TYPES,
+    ALL_INVARIANTS,
+    ALL_KERNEL_PHASES,
+    ALL_MEMORY_LAYERS,
+    ALL_MULTIAGENT_PROTOCOLS,
+    ALL_SSE_EVENTS,
+    ApiField,
+    ConstraintEdgeRelation,
+    CoreDomain,
+    ERROR_CODE_PREFIXES,
+    FrontendRoute,
+    GoalStatus,
+    HookEventCategory,
+    HookEventId,
+    HookTypeId,
+    InvariantId,
+    KernelPhase,
+    MemoryLayerId,
+    MultiAgentProtocolId,
+    PRIMITIVE_NAMES,
+    ROLE_PERMISSIONS,
+    Role,
+    SSEEventType,
+    TUIKeyBinding,
+    consistency_check,
+    has_permission,
+)
 from v7_shared.time import elapsed_seconds, format_iso, parse_iso, utcnow
 from v7_shared.validation import (
     EmailStr,
@@ -50,6 +84,9 @@ from v7_shared.validation import (
 __all__ = [
     # Version
     "__version__",
+    # App state
+    "AppState",
+    "get_app_state",
     # IDs
     "GoalId",
     "PlanId",
@@ -92,4 +129,22 @@ __all__ = [
     "USDSafe",
     "Probability",
     "is_valid_v7_id",
+    # Terminology
+    "CoreDomain", "ALL_DOMAINS",
+    "PRIMITIVE_NAMES",
+    "InvariantId", "ALL_INVARIANTS",
+    "HookEventId", "HookEventCategory", "HookTypeId",
+    "ALL_HOOK_EVENTS", "ALL_HOOK_TYPES",
+    "MultiAgentProtocolId", "ALL_MULTIAGENT_PROTOCOLS",
+    "MemoryLayerId", "ALL_MEMORY_LAYERS",
+    "ConstraintEdgeRelation", "ALL_CONSTRAINT_EDGES",
+    "Role", "ROLE_PERMISSIONS", "has_permission",
+    "GoalStatus",
+    "KernelPhase", "ALL_KERNEL_PHASES",
+    "ERROR_CODE_PREFIXES",
+    "SSEEventType", "ALL_SSE_EVENTS",
+    "ApiField",
+    "FrontendRoute",
+    "TUIKeyBinding",
+    "consistency_check",
 ]
