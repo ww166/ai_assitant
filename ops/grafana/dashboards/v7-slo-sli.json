@@ -12,7 +12,7 @@
       }
     ]
   },
-  "description": "v7 SLO/SLI Dashboard - 服务等级目标与指标\nSLI:Availability, Latency, Throughput, Error Rate\nSLO Targets:99.9% availability, P99 < 30s, < $50/day cost",
+  "description": "v7 SLO/SLI Dashboard — service-level objectives and indicators.\n\nSLI: availability, latency (P50/P95/P99), throughput, error rate, deadlock-free rate, LLM cost, cache hit rate, cost vs. budget, error-budget burn rate.\nSLO targets: 99.9% availability (30d), P99 < 30s, < $50/day cost, >= 85% cache hit rate, 100% deadlock-free.\n\nPanels consume the recording rules from ops/prometheus/slo-rules.yaml (e.g. v7:slo:availability_30d:ratio, v7:slo:burn_rate:1h) so the dashboard and the alerts share a single definition of the SLO.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -28,7 +28,7 @@
       "title": "Jaeger Traces",
       "tooltip": "View distributed traces",
       "type": "link",
-      "url": "https://jaeger.v7.example.com/search?service=v7"
+      "url": "${jaeger_base_url}/search?service=${service_name}"
     },
     {
       "asDropdown": false,
@@ -40,17 +40,16 @@
       "title": "Prometheus",
       "tooltip": "Query Prometheus directly",
       "type": "link",
-      "url": "https://prometheus.v7.example.com"
+      "url": "${prometheus_base_url}"
     }
   ],
   "liveNow": false,
   "panels": [
     {
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "thresholds"},
-          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -74,8 +73,8 @@
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "sum(rate(v7_http_requests_total{status!~\"5..\"}[30d])) / sum(rate(v7_http_requests_total[30d]))",
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
+          "expr": "v7:slo:availability_30d:ratio",
           "legendFormat": "30-day Availability",
           "refId": "A"
         }
@@ -84,17 +83,17 @@
       "type": "stat"
     },
     {
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "thresholds"},
-          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {"color": "green", "value": null},
-              {"color": "orange", "value": 10},
-              {"color": "red", "value": 20}
+              {"color": "yellow", "value": 20},
+              {"color": "orange", "value": 25},
+              {"color": "red", "value": 30}
             ]
           },
           "unit": "s"
@@ -111,9 +110,9 @@
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "histogram_quantile(0.99, sum by (le,endpoint) (rate(v7_http_request_duration_seconds_bucket[5m])))",
-          "legendFormat": "P99 {{endpoint}}",
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
+          "expr": "v7:slo:latency_p99:30m:global",
+          "legendFormat": "P99",
           "refId": "A"
         }
       ],
@@ -121,7 +120,7 @@
       "type": "stat"
     },
     {
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "thresholds"},
@@ -147,7 +146,7 @@
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
           "expr": "v7_cost_today_usd",
           "refId": "A"
         }
@@ -156,7 +155,7 @@
       "type": "stat"
     },
     {
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "thresholds"},
@@ -164,11 +163,11 @@
             "mode": "absolute",
             "steps": [
               {"color": "red", "value": null},
-              {"color": "green", "value": 99.9}
+              {"color": "green", "value": 1}
             ]
           },
-          "unit": "percent",
-          "decimals": 5
+          "unit": "none",
+          "decimals": 0
         }
       },
       "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
@@ -178,20 +177,21 @@
         "graphMode": "none",
         "orientation": "horizontal",
         "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
-        "textMode": "auto"
+        "textMode": "value_and_name"
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "1 - (sum(rate(v7_deadlock_detections_total[30d])) / sum(rate(v7_http_requests_total[30d])))",
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
+          "expr": "v7:slo:deadlock_free:1h",
+          "legendFormat": "Deadlock-free (1h)",
           "refId": "A"
         }
       ],
-      "title": "🎯 SLO: Deadlock-free Rate",
+      "title": "🎯 SLO: Deadlock-free (1h) — Target: 1 (no deadlocks)",
       "type": "stat"
     },
     {
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "palette-classic"},
@@ -211,13 +211,13 @@
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
           "expr": "sum(rate(v7_http_requests_total{status=~\"2..\"}[5m])) / sum(rate(v7_http_requests_total[5m])) * 100",
           "legendFormat": "Success Rate",
           "refId": "A"
         },
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
           "expr": "sum(rate(v7_http_requests_total{status=~\"5..\"}[5m])) / sum(rate(v7_http_requests_total[5m])) * 100",
           "legendFormat": "Error Rate",
           "refId": "B"
@@ -227,7 +227,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "palette-classic"},
@@ -247,20 +247,20 @@
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "histogram_quantile(0.50, sum by (le,endpoint) (rate(v7_http_request_duration_seconds_bucket[5m])))",
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
+          "expr": "histogram_quantile(0.50, sum by (le,endpoint) (rate(v7_http_request_duration_seconds_bucket{endpoint!=\"\"}[5m])))",
           "legendFormat": "P50 {{endpoint}}",
           "refId": "A"
         },
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "histogram_quantile(0.95, sum by (le,endpoint) (rate(v7_http_request_duration_seconds_bucket[5m])))",
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
+          "expr": "histogram_quantile(0.95, sum by (le,endpoint) (rate(v7_http_request_duration_seconds_bucket{endpoint!=\"\"}[5m])))",
           "legendFormat": "P95 {{endpoint}}",
           "refId": "B"
         },
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "histogram_quantile(0.99, sum by (le,endpoint) (rate(v7_http_request_duration_seconds_bucket[5m])))",
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
+          "expr": "histogram_quantile(0.99, sum by (le,endpoint) (rate(v7_http_request_duration_seconds_bucket{endpoint!=\"\"}[5m])))",
           "legendFormat": "P99 {{endpoint}}",
           "refId": "C"
         }
@@ -269,7 +269,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "palette-classic"},
@@ -285,7 +285,7 @@
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
           "expr": "sum by (endpoint, status) (rate(v7_http_requests_total[5m]))",
           "legendFormat": "{{endpoint}} {{status}}",
           "refId": "A"
@@ -295,11 +295,16 @@
       "type": "timeseries"
     },
     {
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "thresholds"},
-          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null}
+            ]
+          },
           "unit": "s"
         }
       },
@@ -314,7 +319,7 @@
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
           "expr": "time() - v7_start_time_seconds",
           "legendFormat": "Uptime",
           "refId": "A"
@@ -324,7 +329,7 @@
       "type": "stat"
     },
     {
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "palette-classic"},
@@ -340,7 +345,7 @@
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
           "expr": "v7_active_sessions",
           "refId": "A"
         }
@@ -349,7 +354,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {"defaults": {"unit": "short"}},
       "gridPos": {"h": 8, "w": 24, "x": 0, "y": 16},
       "id": 10,
@@ -359,13 +364,13 @@
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
           "expr": "sum by (model) (rate(v7_llm_tokens_total[5m]))",
           "legendFormat": "{{model}} tokens/s",
           "refId": "A"
         },
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
           "expr": "sum by (model) (rate(v7_llm_cost_usd_total[5m]))",
           "legendFormat": "{{model}} $/s",
           "refId": "B"
@@ -379,7 +384,7 @@
       "title": "Error Budget Burn Rate (multi-window)",
       "id": 11,
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "palette-classic"},
@@ -393,22 +398,28 @@
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "(1 - (sum(rate(v7_http_requests_total{status!~\"5..\"}[1h])) / sum(rate(v7_http_requests_total[1h])))) * 100",
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
+          "expr": "v7:slo:burn_rate:1h",
           "legendFormat": "1h error budget burn",
           "refId": "A"
         },
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "(1 - (sum(rate(v7_http_requests_total{status!~\"5..\"}[6h])) / sum(rate(v7_http_requests_total[6h])))) * 100",
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
+          "expr": "v7:slo:burn_rate:6h",
           "legendFormat": "6h error budget burn",
           "refId": "B"
         },
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "(1 - (sum(rate(v7_http_requests_total{status!~\"5..\"}[24h])) / sum(rate(v7_http_requests_total[24h])))) * 100",
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
+          "expr": "v7:slo:burn_rate:24h",
           "legendFormat": "24h error budget burn",
           "refId": "C"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
+          "expr": "v7:slo:burn_rate:3d",
+          "legendFormat": "3d error budget burn (info)",
+          "refId": "D"
         }
       ]
     },
@@ -417,7 +428,7 @@
       "title": "Error Budget Remaining (30d)",
       "id": 12,
       "gridPos": {"h": 4, "w": 6, "x": 12, "y": 24},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "thresholds"},
@@ -442,18 +453,18 @@
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "100 * (1 - 0.001) - (100 * (1 - (sum(rate(v7_http_requests_total{status!~\"5..\"}[30d])) / sum(rate(v7_http_requests_total[30d]))))",
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
+          "expr": "clamp_min(100 - v7:slo:availability_30d:error_budget_consumed_percent, 0)",
           "refId": "A"
         }
       ]
     },
     {
       "type": "stat",
-      "title": "Budget Burn Rate (2-day window at SLO)",
+      "title": "Budget Burn Rate (1h fast-burn window)",
       "id": 13,
       "gridPos": {"h": 4, "w": 6, "x": 18, "y": 24},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "fieldConfig": {
         "defaults": {
           "color": {"mode": "thresholds"},
@@ -477,8 +488,8 @@
       },
       "targets": [
         {
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "(1 - (sum(rate(v7_http_requests_total{status!~\"5..\"}[2d])) / sum(rate(v7_http_requests_total[2d])))) / 0.001",
+          "datasource": {"type": "prometheus", "uid": "${datasource}"},
+          "expr": "v7:slo:burn_rate:1h",
           "refId": "A"
         }
       ]
@@ -487,12 +498,48 @@
   "refresh": "30s",
   "schemaVersion": 38,
   "tags": ["v7", "slo", "sli", "production"],
-  "templating": {"list": []},
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "label": "Prometheus Datasource",
+        "query": "prometheus",
+        "current": {"text": "Prometheus", "value": "prometheus"},
+        "hide": 0,
+        "skipUrlSync": false
+      },
+      {
+        "name": "service_name",
+        "type": "textbox",
+        "label": "Service name",
+        "current": {"text": "v7", "value": "v7"},
+        "hide": 0,
+        "skipUrlSync": false
+      },
+      {
+        "name": "jaeger_base_url",
+        "type": "textbox",
+        "label": "Jaeger base URL",
+        "current": {"text": "https://jaeger.v7.example.com", "value": "https://jaeger.v7.example.com"},
+        "hide": 2,
+        "skipUrlSync": false
+      },
+      {
+        "name": "prometheus_base_url",
+        "type": "textbox",
+        "label": "Prometheus base URL",
+        "current": {"text": "https://prometheus.v7.example.com", "value": "https://prometheus.v7.example.com"},
+        "hide": 2,
+        "skipUrlSync": false
+      }
+    ]
+  },
   "time": {"from": "now-7d", "to": "now"},
   "timepicker": {},
   "timezone": "",
   "title": "v7 SLO/SLI Dashboard (Production)",
   "uid": "v7-slo-sli",
-  "version": 1,
+  "version": 2,
   "weekStart": ""
 }

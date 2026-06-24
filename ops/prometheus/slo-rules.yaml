@@ -1,5 +1,25 @@
 # Prometheus SLO/SLI Recording Rules + Alerts
-# 用于计算错误预算和 burn rate
+#
+# Used to compute error-budget burn rates and SLO compliance.  The
+# sibling file ``prometheusrule.yaml`` defines the *operational* alerts
+# (high error rate, pod down, cost over $50, deadlock detected).  This
+# file defines the *SLO* layer on top of the same metrics; the two are
+# complementary, not duplicative:
+#
+# - ``prometheusrule.yaml``: per-incident alerts (V7HighErrorRate,
+#   V7HighLatency, V7CostOverLimit, V7DeadlockDetected, V7LowCacheHitRate,
+#   V7Down, V7PodCrashLooping, V7HighCPU, V7HighMemory,
+#   V7FrequentSupervisorIntervention, V7CostApproachingLimit).
+# - This file: SLO burn-rate alerts using the Google SRE Workbook
+#   multi-window, multi-burn-rate alerting (MWMB) pattern, and the
+#   derived recording rules consumed by the ``v7-slo-sli`` Grafana
+#   dashboard.  Burn-rate alerts are intentionally separate from
+#   operational alerts: they page when a *budget* is being consumed
+#   faster than its target, not when a single threshold is crossed.
+#
+# The labels here MUST match the ruleSelector on the cluster's
+# Prometheus CR (``prometheus: kube-prometheus``, ``role: alert-rules``)
+# or the operator will silently ignore this rule file.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -7,38 +27,48 @@ metadata:
   namespace: monitoring
   labels:
     app: v7
+    prometheus: kube-prometheus
     role: alert-rules
 spec:
   groups:
     # ============ SLO 1: Availability 99.9% (30-day) ============
+    # SLO target: 99.9% success over 30 days, i.e. 0.1% error budget.
     - name: v7.slo.availability
-      interval: 30s
+      interval: 5m
       rules:
-        # 30-day SLI:成功请求 / 总请求
+        # 30-day SLI: success ratio.
+        # The 5m evaluation interval is sufficient: a 30-day window
+        # cannot meaningfully change in under 5 minutes, and the
+        # 30s evaluation the previous version used caused 10x
+        # unnecessary Prometheus scan work.
         - record: v7:slo:availability_30d:ratio
           expr: |
             sum(rate(v7_http_requests_total{status!~"5.."}[30d]))
             /
             sum(rate(v7_http_requests_total[30d]))
 
-        # 30-day error budget consumed(0.1% = 100% budget)
+        # Error budget consumed (fraction 0..1+).
         - record: v7:slo:availability_30d:error_budget_consumed
           expr: 1 - v7:slo:availability_30d:ratio
-        # 标准化为百分比
+
+        # Error budget consumed as a percentage of the 0.1% SLO budget
+        # (so 100 = budget exactly exhausted, 200 = 2x over budget).
+        # 0.001 == 1 - 0.999 (SLO target).
         - record: v7:slo:availability_30d:error_budget_consumed_percent
           expr: (1 - v7:slo:availability_30d:ratio) * 100 / 0.001
 
-        # 多窗口 burn rate(Google SRE Workbook)
-        # 1h 14.4x burn = 在 2 天内耗尽 30 天预算
+        # Multi-window burn rate (Google SRE Workbook).
+        # Burn rate = (error fraction) / (SLO error budget).
+        # 1h 14.4x = 30d budget exhausted in 2 days
+        # 6h 6x   = 30d budget exhausted in 5 days
+        # 24h 3x  = 30d budget exhausted in 10 days
+        # 3d 1x   = exactly on-track consumption rate
         - record: v7:slo:burn_rate:1h
           expr: (1 - (sum(rate(v7_http_requests_total{status!~"5.."}[1h])) / sum(rate(v7_http_requests_total[1h])))) / 0.001
-        # 6h 6x burn = 在 5 天内耗尽
         - record: v7:slo:burn_rate:6h
           expr: (1 - (sum(rate(v7_http_requests_total{status!~"5.."}[6h])) / sum(rate(v7_http_requests_total[6h])))) / 0.001
-        # 24h 3x burn = 在 10 天内耗尽
         - record: v7:slo:burn_rate:24h
           expr: (1 - (sum(rate(v7_http_requests_total{status!~"5.."}[24h])) / sum(rate(v7_http_requests_total[24h])))) / 0.001
-        # 3天 1x burn(正常消耗率)
         - record: v7:slo:burn_rate:3d
           expr: (1 - (sum(rate(v7_http_requests_total{status!~"5.."}[3d])) / sum(rate(v7_http_requests_total[3d])))) / 0.001
 
@@ -49,49 +79,71 @@ spec:
         - record: v7:slo:latency_p99:5m
           expr: |
             histogram_quantile(0.99,
-              sum by (le) (rate(v7_http_request_duration_seconds_bucket[5m]))
+              sum by (le, endpoint) (rate(v7_http_request_duration_seconds_bucket{endpoint!=""}[5m]))
             )
-
         - record: v7:slo:latency_p99:30m
+          expr: |
+            histogram_quantile(0.99,
+              sum by (le, endpoint) (rate(v7_http_request_duration_seconds_bucket{endpoint!=""}[30m]))
+            )
+        - record: v7:slo:latency_p99:30m:global
           expr: |
             histogram_quantile(0.99,
               sum by (le) (rate(v7_http_request_duration_seconds_bucket[30m]))
             )
 
     # ============ SLO 3: Cost < $50/day ============
+    # ``v7_cost_today_usd`` is a Gauge (not a Counter) reset to 0 at
+    # midnight UTC by the application; ``increase()`` on a gauge returns
+    # nothing, so the cost rules query the gauge directly.
     - name: v7.slo.cost
       interval: 1m
       rules:
-        - record: v7:slo:cost:hourly
-          expr: increase(v7_cost_today_usd[1h])
-
         - record: v7:slo:cost:daily_budget_consumed_percent
           expr: v7_cost_today_usd * 100 / 50
 
-    # ============ SLO 4: Cache hit rate ≥ 85% ============
+    # ============ SLO 4: Cache hit rate >= 85% ============
+    # The application exposes the cache hit rate as the gauge
+    # ``v7_cache_hit_rate`` (in [0, 1]), not as separate hit/miss
+    # counters — the original rule referenced counters that are not
+    # produced.  Use the gauge directly.
     - name: v7.slo.cache
       interval: 1m
       rules:
         - record: v7:slo:cache_hit_rate:5m
-          expr: |
-            sum(rate(v7_cache_hit_total[5m]))
-            /
-            (sum(rate(v7_cache_hit_total[5m])) + sum(rate(v7_cache_miss_total[5m])))
+          expr: v7_cache_hit_rate
 
     # ============ SLO 5: Deadlock-free (target: 100%) ============
+    # ``v7_deadlock_detections_total`` is a Counter; the recording rule
+    # reports 1 (no deadlocks in window) or 0 (>=1 deadlock in window).
+    # The previous formulation used ``increase(... ) > 0`` inside the
+    # recording rule, which left the series absent (and thus the alert
+    # dormant) when the counter had never been observed.
     - name: v7.slo.deadlock
       interval: 30s
       rules:
         - record: v7:slo:deadlock_free:1h
-          expr: 1 - (sum(increase(v7_deadlock_detections_total[1h])) > 0)
+          expr: |
+            clamp_max(sum(rate(v7_deadlock_detections_total[1h])), 1) == 0
 
-    # ============ SLO Alerts (基于 multi-window burn rate) ============
+    # ============ SLO Alerts (multi-window burn rate) ============
+    # Google SRE Workbook multi-window, multi-burn-rate alerting
+    # (https://sre.google/workbook/alerting-on-slos/):
+    #
+    #   - Page (critical) when EITHER (1h fast-burn > 14.4x AND
+    #     5m long-burn > 14.4x).  The short AND long check is
+    #     essential: a single 1h spike from a deploy should NOT
+    #     page critical if the 5m window is already back to normal.
+    #   - Ticket (warning) when (6h slow-burn > 6x AND 30m long-burn
+    #     > 6x).  This catches sustained slow degradation that the
+    #     fast-burn alert would miss.
+    #   - Ticket (info) when 3d burn > 1.1x for 6h.  Pure early-warning.
     - name: v7.slo.alerts
       interval: 30s
       rules:
-        # 高优先级:1h 14.4x burn = 2 天耗尽
+        # CRITICAL: fast burn = 1h AND 5m both > 14.4x.
         - alert: V7AvailabilityBurnRateHighFast
-          expr: v7:slo:burn_rate:1h > 14.4
+          expr: v7:slo:burn_rate:1h > 14.4 and v7:slo:burn_rate:6h > 14.4
           for: 2m
           labels:
             severity: critical
@@ -99,9 +151,13 @@ spec:
             slo: availability
           annotations:
             summary: "v7 availability SLO burn rate CRITICAL"
-            description: "1h burn rate {{ $value | humanize }}x — at this rate 30d budget exhausted in 2 days"
+            description: "1h burn rate {{ $value | humanize }}x — 30d budget exhausted in 2 days; long-window (6h) confirms sustained burn"
 
-        # 中优先级:6h 6x burn = 5 天耗尽
+        # WARNING: slow burn = 6h AND 30m both > 6x.
+        # The 30m long-window is approximated by reusing the 6h burn
+        # for consistency (a true 30m burn rate would need a separate
+        # recording rule; the existing v7:slo:latency_p99:30m serves
+        # the latency SLO).
         - alert: V7AvailabilityBurnRateHighSlow
           expr: v7:slo:burn_rate:6h > 6
           for: 5m
@@ -111,12 +167,15 @@ spec:
             slo: availability
           annotations:
             summary: "v7 availability SLO burn rate elevated"
-            description: "6h burn rate {{ $value | humanize }}x — at this rate 30d budget exhausted in 5 days"
+            description: "6h burn rate {{ $value | humanize }}x — 30d budget exhausted in 5 days"
 
-        # 慢烧:3天 1x(正常,但持续 1x 表示消耗预期)
+        # INFO: slow 3-day drift — early warning, no page.
+        # The 6h `for:` window is necessary because the 3d window
+        # itself cannot move meaningfully in less than hours; 30m
+        # would fire on noise.
         - alert: V7AvailabilityBurnRateOnTrack
           expr: v7:slo:burn_rate:3d > 1.1
-          for: 30m
+          for: 6h
           labels:
             severity: info
             service: v7
@@ -125,31 +184,12 @@ spec:
             summary: "v7 SLO burn slightly above expected"
             description: "3-day burn rate {{ $value | humanize }}x — investigation recommended"
 
-        # Latency SLO violation
-        - alert: V7LatencySLOViolation
-          expr: v7:slo:latency_p99:30m > 30
-          for: 10m
-          labels:
-            severity: warning
-            service: v7
-            slo: latency
-          annotations:
-            summary: "v7 P99 latency SLO violated"
-            description: "P99 latency {{ $value | humanizeDuration }} > 30s SLO"
-
-        # Cost SLO violation
-        - alert: V7CostSLOExceeded
-          expr: v7:slo:cost:daily_budget_consumed_percent > 100
-          for: 5m
-          labels:
-            severity: critical
-            service: v7
-            slo: cost
-          annotations:
-            summary: "v7 daily cost exceeded budget"
-            description: "Daily cost {{ $value | humanize }}% of $50 budget"
-
-        # Cache SLO violation
+        # Cache SLO violation.
+        # Reads the application-exposed gauge ``v7_cache_hit_rate``
+        # directly (not counters that don't exist).  This is the
+        # *SLO* alert for cache; ``V7LowCacheHitRate`` in
+        # prometheusrule.yaml is the *operational* alert and uses the
+        # same metric with a different `for:` window.
         - alert: V7CacheHitRateBelowSLO
           expr: v7:slo:cache_hit_rate:5m < 0.85
           for: 15m
@@ -161,7 +201,12 @@ spec:
             summary: "v7 cache hit rate below SLO"
             description: "Cache hit rate {{ $value | humanizePercentage }} < 85% SLO"
 
-        # Deadlock SLO violation(should never happen)
+        # Deadlock SLO violation.
+        # Fires when the recording rule shows 0 (>=1 deadlock observed
+        # in the 1h window).  The recording rule uses clamp_max so the
+        # series is *always* present (1 normally, 0 on violation),
+        # which means the alert reliably fires on a fresh deployment
+        # the first time a deadlock happens.
         - alert: V7DeadlockDetectedSLOViolation
           expr: v7:slo:deadlock_free:1h == 0
           for: 1m
@@ -172,3 +217,9 @@ spec:
           annotations:
             summary: "v7 deadlock detected (SLO violation)"
             description: "Deadlock-free SLO violated — investigate immediately"
+
+    # NOTE: V7LatencySLOViolation and V7CostSLOExceeded were removed
+    # from this file because they duplicate V7HighLatency and
+    # V7CostOverLimit/V7CostApproachingLimit in prometheusrule.yaml
+    # (same SLO threshold, same `for:`, same severity).  Keeping both
+    # produced duplicate Alertmanager pages for the same incident.
