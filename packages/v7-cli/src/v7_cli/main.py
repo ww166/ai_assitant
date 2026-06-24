@@ -81,6 +81,23 @@ def serve(
     uvicorn.run(app_instance, host=host, port=port)
 
 
+@app.command()
+def ui(
+    endpoint: str = typer.Option(
+        "http://localhost:8080", "--endpoint", "-e", help="v7 API endpoint"
+    ),
+) -> None:
+    """启动 v7 TUI 终端控制台(Textual)。"""
+    try:
+        from v7_channels.tui import V7TUI
+    except ImportError as e:
+        typer.echo(
+            f"TUI 依赖未安装:{e}\n请运行: uv pip install 'v7-channels[tui]'", err=True
+        )
+        raise typer.Exit(1) from e
+    V7TUI(endpoint=endpoint).run()
+
+
 def main() -> None:
     """CLI 主入口。"""
     app()
