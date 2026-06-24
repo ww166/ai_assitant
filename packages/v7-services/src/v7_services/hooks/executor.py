@@ -22,6 +22,9 @@ class HookConfig:
     webhook_url: str | None = None  # webhook type
     agent_id: str | None = None  # agent type
     timeout_seconds: int = 30
+    id: str = ""  # 由 Registry.register() 注入(空 = 待注入)
+    matcher: str = "*"  # 工具名 / 路径匹配模式,"*" 匹配全部
+    enabled: bool = True
 
 
 @dataclass
@@ -103,32 +106,70 @@ class HookRegistry:
 
     def __init__(self) -> None:
         self._hooks: dict[HookEvent, list[HookConfig]] = {}
+        # id → (HookConfig, fire_count, last_fired_at)
+        self._by_id: dict[str, tuple[HookConfig, int, "datetime | None"]] = {}
         self._executors: dict[HookType, HookExecutor] = {
             HookType.COMMAND: CommandHookExecutor(),
             HookType.PYTHON: PythonHookExecutor(),
             # 其他类型简化
         }
 
-    def register(self, event: HookEvent, hook: HookConfig) -> None:
-        """注册 hook。"""
+    def register(
+        self,
+        event: HookEvent,
+        hook: HookConfig,
+        *,
+        matcher: str = "*",
+        actor: str = "system",
+    ) -> str:
+        """注册 hook,返回 subscription id。"""
+        from datetime import datetime
+
+        from v7_shared.ids import generate_id
+
+        if not hook.id:
+            hook.id = generate_id("hook")
+        hook.matcher = matcher
         self._hooks.setdefault(event, []).append(hook)
+        self._by_id[hook.id] = (hook, 0, None)
+        return hook.id
+
+    def unregister_by_id(self, subscription_id: str) -> bool:
+        """按 subscription id 取消注册。"""
+        entry = self._by_id.pop(subscription_id, None)
+        if entry is None:
+            return False
+        hook = entry[0]
+        for hooks in self._hooks.values():
+            if hook in hooks:
+                hooks.remove(hook)
+        return True
 
     def unregister(self, event: HookEvent, hook: HookConfig) -> None:
-        """取消注册。"""
+        """取消注册(legacy API,保留兼容)。"""
         if event in self._hooks:
             try:
                 self._hooks[event].remove(hook)
+                if hook.id and hook.id in self._by_id:
+                    del self._by_id[hook.id]
             except ValueError:
                 pass
+
+    def get_by_id(self, subscription_id: str) -> tuple[HookConfig, int, "datetime | None"] | None:
+        return self._by_id.get(subscription_id)
 
     async def trigger(
         self,
         event: HookEvent,
         input_data: dict[str, Any],
     ) -> list[HookOutput]:
-        """触发事件的所有 hooks。"""
+        """触发事件的所有 hooks(更新 fire_count + last_fired_at)。"""
+        from datetime import datetime
+
         results: list[HookOutput] = []
         for hook in self._hooks.get(event, []):
+            if not hook.enabled:
+                continue
             executor = self._executors.get(hook.type)
             if executor is None:
                 results.append(HookOutput(success=False, error=f"no executor for {hook.type}"))
@@ -138,6 +179,10 @@ class HookRegistry:
                 results.append(output)
             except Exception as e:  # noqa: BLE001
                 results.append(HookOutput(success=False, error=str(e)))
+            # 更新统计
+            if hook.id and hook.id in self._by_id:
+                cfg, count, _last = self._by_id[hook.id]
+                self._by_id[hook.id] = (cfg, count + 1, datetime.utcnow())
         return results
 
     def list_hooks(self, event: HookEvent | None = None) -> list[HookConfig]:
