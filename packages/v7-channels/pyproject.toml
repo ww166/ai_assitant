@@ -14,6 +14,15 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "websockets>=13.1",
     "sse-starlette>=2.1",
+    "prometheus-client>=0.21",
+    "httpx>=0.27",
+    # TUI(可选,只有跑 `v7 ui` 才需要)
+    "textual>=0.50; extra == 'tui'",
+]
+
+[project.optional-dependencies]
+tui = [
+    "textual>=0.50",
 ]
 
 [build-system]
