@@ -239,16 +239,17 @@ class TestIntegrationFullStack:
         assert final.status == "completed"
 
     def test_fastapi_app_with_in_memory_db(self) -> None:
-        """FastAPI + InMemoryPersistence 集成。"""
+        """FastAPI + InMemoryPersistence 集成(用 legacy app,有 /v1/run)。"""
         from fastapi.testclient import TestClient
 
         from v7_infra.persistence import InMemoryPersistence
+        from v7_channels.http_server import create_legacy_app
 
         # 1. 准备 persistence
         persistence = InMemoryPersistence()
 
-        # 2. 创建 app
-        app = create_app()
+        # 2. 创建 legacy app(简化版,有 /v1/run + /health/ready)
+        app = create_legacy_app()
         client = TestClient(app)
 
         # 3. 调用 health

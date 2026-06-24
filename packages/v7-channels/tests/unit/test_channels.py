@@ -10,7 +10,7 @@ from v7_channels import (
     CLIChannel,
     Gateway,
     HTTPChannel,
-    create_app,
+    create_app,  # noqa: F401  (legacy app 来自 v7_channels.http_server)
 )
 from v7_channels.adapter import ChannelMessage
 from v7_services.cost import (
@@ -95,14 +95,16 @@ class TestGateway:
 
 class TestFastAPIApp:
     def test_create_app(self) -> None:
-        app = create_app()
-        assert app.title == "v7 API"
+        from v7_channels.http_server import create_legacy_app
+        app = create_legacy_app()
+        assert app.title == "v7 API (legacy)"
         assert app.version == "7.0.0"
 
     def test_health_endpoints(self) -> None:
         from fastapi.testclient import TestClient
+        from v7_channels.http_server import create_legacy_app
 
-        app = create_app()
+        app = create_legacy_app()
         client = TestClient(app)
 
         live_resp = client.get("/health/live")
@@ -115,16 +117,18 @@ class TestFastAPIApp:
 
     def test_run_goal_endpoint(self) -> None:
         from fastapi.testclient import TestClient
+        from v7_channels.http_server import create_legacy_app
 
-        app = create_app()
+        app = create_legacy_app()
         client = TestClient(app)
         resp = client.post("/v1/run", json={"description": "test goal"})
         assert resp.status_code == 200
 
     def test_run_goal_validation(self) -> None:
         from fastapi.testclient import TestClient
+        from v7_channels.http_server import create_legacy_app
 
-        app = create_app()
+        app = create_legacy_app()
         client = TestClient(app)
         resp = client.post("/v1/run", json={})
         assert resp.status_code == 400
